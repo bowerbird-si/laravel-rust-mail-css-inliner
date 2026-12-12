@@ -298,10 +298,21 @@ tests = [
 [[ability]]
 id = "inliner.custom_converter"
 upstream = "CssInlinerPlugin::__construct($filesToInline, ?CssToInlineStyles $converter)"
-status = "covered"
+status = "diverged"
 core = false
+reason = "PHP accepts a replacement CssToInlineStyles converter instance; Rust configures options and custom StylesheetLoader implementations via CssInlinerBuilder rather than swapping the CSS engine."
 tests = [
   "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::custom_stylesheet_loader_replaces_filesystem_resolution",
+]
+
+[[ability]]
+id = "inliner.ignore_attribute"
+upstream = "HTML <style data-css-inline=\"ignore\"> blocks"
+status = "diverged"
+core = false
+reason = "PHP inlines every <style> block regardless of data-css-inline attributes; css-inline honors data-css-inline=\"ignore\" to skip marked style blocks and elements."
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_block_marked_data_css_inline_ignore_is_skipped",
 ]
 
 # ---------------------------------------------------------------------------
@@ -358,8 +369,9 @@ tests = [
 [[ability]]
 id = "mail.empty_body"
 upstream = "CssInlinerPlugin::handleSymfonyEmail (null body no-op)"
-status = "covered"
+status = "diverged"
 core = false
+reason = "PHP's Symfony Mailer Email::getBody() throws LogicException on an email with no text, HTML, or attachments; Laravel for Rust allows empty-body messages (such as provider template emails) and passes them through unchanged without invoking the CSS inliner."
 tests = [
   "crates/laravel-rust-mail-css-inliner/tests/mail_conformance.rs::mail_empty_body_passes_through_without_inlining",
   "conformance/fixtures/mail-messages.json#mail:empty-body",
@@ -397,6 +409,13 @@ tests = [
   "crates/laravel-rust-mail-css-inliner/tests/provider.rs::config_loads_css_files_from_env_and_code",
   "crates/laravel-rust-mail-css-inliner/tests/provider.rs::queued_mail_is_inlined_before_queueing",
 ]
+
+[[ability]]
+id = "laravel.provider_autodiscovery"
+upstream = "composer.json extra.laravel.providers auto-discovery"
+status = "diverged"
+core = false
+reason = "PHP auto-discovers LaravelMailCssInlinerServiceProvider through Composer metadata; Laravel for Rust requires explicit registration via providers.add(MailCssInlinerServiceProvider::new())."
 
 [[ability]]
 id = "laravel.config_publish"

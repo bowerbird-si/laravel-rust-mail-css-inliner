@@ -40,8 +40,10 @@ mod service;
 
 pub use config::{ConfigError, MailCssInlinerConfig};
 pub use laravel_rust_mail_css_inliner_core::{
-    CssInliner, CssInlinerBuilder, DEFAULT_MAX_CSS_BYTES, DEFAULT_MAX_HTML_BYTES, DEFAULT_MAX_LINK_TAGS,
-    Error, InlinerOptions, LinkPolicy, StylesheetLoader,
+    CssInliner, CssInlinerBuilder, DEFAULT_MAX_ATTRIBUTES_PER_TAG, DEFAULT_MAX_CSS_BYTES,
+    DEFAULT_MAX_CSS_DECLARATIONS, DEFAULT_MAX_CSS_RULES, DEFAULT_MAX_ELEMENTS, DEFAULT_MAX_HTML_BYTES,
+    DEFAULT_MAX_LINK_TAGS, DEFAULT_MAX_NESTING_DEPTH, DEFAULT_MAX_OUTPUT_BYTES, Error, InlinerOptions,
+    LinkPolicy, StylesheetLoader,
 };
 pub use mailable::{Inlined, MailableExt};
 pub use provider::MailCssInlinerServiceProvider;

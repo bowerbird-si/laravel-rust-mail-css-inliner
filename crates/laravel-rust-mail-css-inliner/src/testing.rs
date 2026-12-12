@@ -3,6 +3,7 @@
 //! Each application has its own [`MailCssInliner`] singleton, so a fake installed with [`fake`]
 //! never leaks across tests. Installing a fake requires `APP_ENV=testing`.
 
+use std::fmt;
 use std::sync::{Arc, Mutex};
 
 use laravel::config::app::Environment;
@@ -11,12 +12,24 @@ use laravel_rust_mail_css_inliner_core::{CssInliner, Error};
 use crate::service::MailCssInliner;
 
 /// A single HTML inlining call recorded by [`InlinerFake`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// [`fmt::Debug`] prints byte lengths rather than raw email bodies so diagnostic logs do not
+/// accidentally expose email contents.
+#[derive(Clone, PartialEq, Eq)]
 pub struct InlinedRecord {
     /// HTML input passed to the inliner.
     pub input_html: String,
     /// HTML output returned by the inliner.
     pub output_html: String,
+}
+
+impl fmt::Debug for InlinedRecord {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("InlinedRecord")
+            .field("input_html_bytes", &self.input_html.len())
+            .field("output_html_bytes", &self.output_html.len())
+            .finish()
+    }
 }
 
 #[derive(Debug, Default)]

@@ -1,8 +1,11 @@
-//! Bounded stylesheet reading and allowlisted `<link>` resolution.
+//! Bounded nonblocking stylesheet loading and capability-based `<link>` directory containment.
 
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
+
+use cap_std::ambient_authority;
+use cap_std::fs::{Dir, OpenOptions as CapOpenOptions};
 
 use crate::error::{Error, sanitize_href};
 
@@ -38,66 +41,95 @@ pub(crate) fn validate_config_path(path: &Path, kind: &str) -> Result<(), Error>
     Ok(())
 }
 
-/// Canonicalizes an explicitly configured allowed directory and verifies it is a directory.
-pub(crate) fn canonicalize_allowed_dir(dir: &Path) -> Result<PathBuf, Error> {
+/// Opens an explicitly configured allowed link directory as a held capability-based [`Dir`].
+///
+/// Subsequent `<link rel="stylesheet" href="...">` opens execute relative to this held directory
+/// descriptor (`openat2(RESOLVE_BENEATH)` on Linux, component-by-component containment on other
+/// platforms), preventing directory-escape races between validation and opening.
+pub(crate) fn open_allowed_dir(dir: &Path) -> Result<Dir, Error> {
     validate_config_path(dir, "allowed link directory")?;
-    let canonical = std::fs::canonicalize(dir).map_err(|source| Error::Io {
-        path: dir.display().to_string(),
+    let label = dir
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "<configured-dir>".to_owned());
+
+    let handle = Dir::open_ambient_dir(dir, ambient_authority()).map_err(|source| Error::Io {
+        path: label.clone(),
         source,
     })?;
-    let meta = std::fs::metadata(&canonical).map_err(|source| Error::Io {
-        path: dir.display().to_string(),
+    let meta = handle.dir_metadata().map_err(|source| Error::Io {
+        path: label.clone(),
         source,
     })?;
     if !meta.is_dir() {
         return Err(Error::InvalidConfigPath {
-            message: format!("allowed link path `{}` is not a directory", dir.display()),
+            message: format!("allowed link path `{label}` is not a directory"),
         });
     }
-    Ok(canonical)
+    Ok(handle)
 }
 
-/// Reads an explicitly configured CSS file with a strict byte bound and regular-file check.
+/// Reads an explicitly configured CSS file with a nonblocking open, regular-file check on the
+/// opened descriptor, and strict cumulative byte bound.
 pub(crate) fn read_configured_css_file(
     path: &Path,
     already_used: usize,
     max_total_bytes: usize,
 ) -> Result<String, Error> {
     validate_config_path(path, "CSS file")?;
-    let display = path.display().to_string();
-    let file = File::open(path).map_err(|source| Error::Io {
-        path: display.clone(),
+    let label = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "<configured-css>".to_owned());
+
+    let mut opts = OpenOptions::new();
+    opts.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(libc::O_NONBLOCK);
+    }
+
+    let file = opts.open(path).map_err(|source| Error::Io {
+        path: label.clone(),
         source,
     })?;
     let meta = file.metadata().map_err(|source| Error::Io {
-        path: display.clone(),
+        path: label.clone(),
         source,
     })?;
     if !meta.is_file() {
         return Err(Error::InvalidConfigPath {
-            message: format!("CSS file `{display}` is not a regular file"),
+            message: format!("CSS file `{label}` is not a regular file"),
         });
     }
-    read_bounded_utf8(file, &display, already_used, max_total_bytes)
+    read_bounded_utf8(file, &label, already_used, max_total_bytes)
 }
 
-/// Resolves a `<link rel="stylesheet" href="...">` attribute strictly inside `allowed_roots`.
+/// Resolves a `<link rel="stylesheet" href="...">` attribute strictly inside held capability
+/// directories `allowed_dirs`.
 ///
 /// Security invariants:
 /// - Rejects remote or scheme-qualified URLs (`http://`, `https://`, `//`, `file:`, `data:`, etc.)
 ///   with [`Error::RemoteStylesheetDisabled`].
 /// - Rejects empty paths, NUL bytes, control characters, backslashes, absolute paths, and `..`
 ///   segments before touching the filesystem.
-/// - Canonicalizes each candidate and verifies `canonical.starts_with(root)` so symlinks inside an
-///   allowed directory can never escape the allowed root.
+/// - Opens the relative path through each held [`cap_std::fs::Dir`] with `O_NONBLOCK` on Unix so
+///   containment is enforced during the open itself and special files such as FIFOs never block.
 /// - Checks `metadata().is_file()` on the opened file handle and reads at most the remaining CSS
 ///   byte budget.
 pub(crate) fn resolve_allowed_link(
     href: &str,
-    allowed_roots: &[PathBuf],
+    allowed_dirs: &[Dir],
     already_used: usize,
     max_total_bytes: usize,
 ) -> Result<String, Error> {
+    // Reject control characters before trimming so leading/trailing control bytes are not hidden.
+    if href.chars().any(char::is_control) {
+        return Err(Error::DisallowedStylesheetPath {
+            href: sanitize_href(href),
+        });
+    }
     let trimmed = href.trim();
     if trimmed.is_empty() {
         return Err(Error::DisallowedStylesheetPath {
@@ -111,7 +143,7 @@ pub(crate) fn resolve_allowed_link(
         });
     }
 
-    if allowed_roots.is_empty() {
+    if allowed_dirs.is_empty() {
         return Err(Error::DisallowedStylesheetPath {
             href: sanitize_href(trimmed),
         });
@@ -121,30 +153,32 @@ pub(crate) fn resolve_allowed_link(
         href: sanitize_href(trimmed),
     })?;
 
-    for root in allowed_roots {
-        let candidate = root.join(&rel_path);
-        let Ok(canonical) = std::fs::canonicalize(&candidate) else {
+    let mut opts = CapOpenOptions::new();
+    opts.read(true);
+    #[cfg(unix)]
+    {
+        use cap_std::fs::OpenOptionsExt;
+        opts.custom_flags(libc::O_NONBLOCK);
+    }
+
+    for dir in allowed_dirs {
+        let Ok(file) = dir.open_with(&rel_path, &opts) else {
             continue;
         };
-        if !canonical.starts_with(root) {
-            return Err(Error::DisallowedStylesheetPath {
-                href: sanitize_href(trimmed),
-            });
-        }
-        let file = match File::open(&canonical) {
-            Ok(file) => file,
-            Err(_) => continue,
-        };
-        let meta = match file.metadata() {
-            Ok(meta) => meta,
-            Err(_) => continue,
+        let Ok(meta) = file.metadata() else {
+            continue;
         };
         if !meta.is_file() {
             return Err(Error::DisallowedStylesheetPath {
                 href: sanitize_href(trimmed),
             });
         }
-        return read_bounded_utf8(file, &sanitize_href(trimmed), already_used, max_total_bytes);
+        return read_bounded_utf8(
+            file.into_std(),
+            &sanitize_href(trimmed),
+            already_used,
+            max_total_bytes,
+        );
     }
 
     Err(Error::DisallowedStylesheetPath {
@@ -172,11 +206,12 @@ pub(crate) fn is_remote_or_scheme_href(href: &str) -> bool {
             .all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
 }
 
-/// Parses a strictly relative path without `..`, root, prefix, NUL, control characters, or
-/// backslashes.
+/// Parses a strictly relative path without `..`, root, prefix, NUL, control characters,
+/// backslashes, or Windows alternate data stream colons.
 fn parse_safe_relative_path(href: &str) -> Option<PathBuf> {
     if href.contains('\0')
         || href.contains('\\')
+        || href.contains(':')
         || href.chars().any(char::is_control)
         || href.starts_with('/')
     {
@@ -206,7 +241,6 @@ fn read_bounded_utf8(
     max_total_bytes: usize,
 ) -> Result<String, Error> {
     let remaining = max_total_bytes.saturating_sub(already_used);
-    // Reject eagerly when file metadata already exceeds the remaining budget.
     if let Ok(meta) = file.metadata() {
         let file_len = usize::try_from(meta.len()).unwrap_or(usize::MAX);
         if file_len > remaining {
@@ -261,6 +295,8 @@ mod tests {
         assert!(parse_safe_relative_path("/etc/passwd").is_none());
         assert!(parse_safe_relative_path("css\\base.css").is_none());
         assert!(parse_safe_relative_path("css/base.css\0.txt").is_none());
+        assert!(parse_safe_relative_path("C:secret.css").is_none());
+        assert!(parse_safe_relative_path("a.css:stream").is_none());
         assert!(parse_safe_relative_path(".").is_none());
 
         assert_eq!(

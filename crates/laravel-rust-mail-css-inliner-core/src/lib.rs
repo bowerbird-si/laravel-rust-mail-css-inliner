@@ -21,13 +21,14 @@
 
 mod error;
 mod inliner;
-mod links;
 mod loader;
+mod validate;
 
 pub use error::Error;
 pub use inliner::{
-    CssInliner, CssInlinerBuilder, DEFAULT_MAX_CSS_BYTES, DEFAULT_MAX_HTML_BYTES, DEFAULT_MAX_LINK_TAGS,
-    InlinerOptions, LinkPolicy,
+    CssInliner, CssInlinerBuilder, DEFAULT_MAX_ATTRIBUTES_PER_TAG, DEFAULT_MAX_CSS_BYTES,
+    DEFAULT_MAX_CSS_DECLARATIONS, DEFAULT_MAX_CSS_RULES, DEFAULT_MAX_ELEMENTS, DEFAULT_MAX_HTML_BYTES,
+    DEFAULT_MAX_LINK_TAGS, DEFAULT_MAX_NESTING_DEPTH, DEFAULT_MAX_OUTPUT_BYTES, InlinerOptions, LinkPolicy,
 };
 pub use loader::StylesheetLoader;
 

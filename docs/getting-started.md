@@ -28,7 +28,7 @@ laravel-rust-mail-css-inliner-core = { git = "https://github.com/bowerbird-si/la
 `CssInliner` works on any HTML string. By default it keeps `<style>` blocks in the output so `@media` queries stay active in email clients that support them:
 
 ```rust
-use laravel_rust_mail_css_inliner::{CssInliner, Error};
+use laravel_rust_mail_css_inliner_core::{CssInliner, Error};
 
 fn main() -> Result<(), Error> {
     let inliner = CssInliner::builder()
@@ -99,7 +99,30 @@ async fn send_welcome(recipient: &str) -> laravel::Result<()> {
 }
 ```
 
-Plain-text bodies, attachments, inline embedded images, recipients, headers, and tags stay intact. Plain-text-only and empty-body messages pass through without invoking the CSS inliner.
+Plain-text bodies, attachments, inline embedded images, recipients, headers, and tags stay intact. Plain-text-only and empty-body messages pass through unchanged (preserving any transport options added with `Message::with(...)`) without invoking the CSS inliner.
+
+When an HTML message also attaches transport options via `Message::with(...)` (such as a Resend topic), inline the HTML directly with `MailCssInliner::inline_html` or `MailCssInliner::inline_view` before building the `Message`, because `Inlined<M>` rebuilds HTML messages from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.3:
+
+```rust
+use laravel::mail::{self, Message, resend};
+use laravel_rust_mail_css_inliner::MailCssInliner;
+
+async fn send_with_transport_option(recipient: &str) -> laravel::Result<()> {
+    let inliner = laravel::resolve::<MailCssInliner>().await?;
+    let html = inliner
+        .inline_html("<style>h1 { color: #111111; }</style><h1>Hello</h1>")
+        .map_err(|err| laravel::abort_with(500, err.to_string()))?;
+
+    let message = Message::new()
+        .subject("Monthly update")
+        .html(html)
+        .text("Hello")
+        .with(resend::Topic::new("product-updates"));
+
+    mail::to(recipient).send(message).await?;
+    Ok(())
+}
+```
 
 ## Next
 

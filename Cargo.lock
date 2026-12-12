@@ -1896,6 +1896,7 @@ dependencies = [
 name = "laravel-rust-mail-css-inliner"
 version = "0.1.0"
 dependencies = [
+ "html5ever",
  "laravel-rust",
  "laravel-rust-mail-css-inliner-core",
  "serde",
@@ -1909,8 +1910,11 @@ dependencies = [
 name = "laravel-rust-mail-css-inliner-core"
 version = "0.1.0"
 dependencies = [
+ "cap-std",
  "css-inline",
+ "cssparser",
  "html5ever",
+ "libc",
  "serde",
  "serde_json",
  "tempfile",

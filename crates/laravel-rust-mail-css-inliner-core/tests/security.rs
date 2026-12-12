@@ -310,3 +310,204 @@ fn custom_loader_cannot_bypass_max_css_bytes() {
         .expect_err("oversized custom loader output must fail");
     assert!(matches!(err, Error::CssTooLarge { limit: 32, .. }));
 }
+
+#[test]
+fn rejects_css_property_name_attribute_injection_across_all_sources() {
+    let inliner = CssInliner::new();
+
+    // 1. Escaped quote inside <style> block property name.
+    let style_attack = r#"<!DOCTYPE html><html><head><style>p { \22\20 onclick\3d alert\28 1\29\20 x\22 : 1; }</style></head><body><p>Hi</p></body></html>"#;
+    let err = inliner
+        .inline(style_attack)
+        .expect_err("escaped quote in <style> property name must fail closed");
+    assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
+
+    // 2. Escaped quote inside configured/extra CSS property name.
+    let err = inliner
+        .inline_with_css(
+            "<!DOCTYPE html><html><body><p>Hi</p></body></html>",
+            r#"p { \22\20 onmouseover\3d alert\28 1\29\20 x\22 : 1; }"#,
+        )
+        .expect_err("escaped quote in extra CSS property name must fail closed");
+    assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
+
+    // 3. Escaped quote inside existing inline style="..." property name.
+    let inline_attack = r#"<!DOCTYPE html><html><head><style>p { color: red; }</style></head><body><p style="\22\20 onclick\3d alert\28 1\29\20 x\22 : 1">Hi</p></body></html>"#;
+    let err = inliner
+        .inline(inline_attack)
+        .expect_err("escaped quote in inline style property name must fail closed");
+    assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
+
+    // 4. Escaped quote inside nested @media rule.
+    let media_attack = r#"<!DOCTYPE html><html><head><style>@media screen { p { \22\20 onclick\3d 1\22 : 1; } }</style></head><body><p>Hi</p></body></html>"#;
+    let err = inliner
+        .inline(media_attack)
+        .expect_err("escaped quote inside @media must fail closed");
+    assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
+
+    // 5. Escaped quote inside configured CSS fails at build().
+    let err = CssInliner::builder()
+        .css(r#"p { \22\20 onfocus\3d 1\22 : 1; }"#)
+        .build()
+        .expect_err("unsafe configured CSS must fail at build");
+    assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
+
+    // 6. Benign quoted values (font families) still succeed and introduce no extra attributes.
+    let benign = r#"<!DOCTYPE html><html><head><style>p { font-family: "Helvetica Neue", Arial; }</style></head><body><p>Safe</p></body></html>"#;
+    let out = inliner.inline(benign).expect("benign quoted value succeeds");
+    assert!(out.contains("Helvetica Neue"));
+    assert!(!out.contains("onclick"));
+}
+
+#[test]
+fn enforces_nesting_depth_elements_attributes_css_rules_and_output_bounds() {
+    // Deep HTML nesting fails before recursive serialization.
+    let nested = format!("{}text{}", "<div>".repeat(80), "</div>".repeat(80));
+    let inliner = CssInliner::builder()
+        .max_nesting_depth(32)
+        .build()
+        .expect("build");
+    let err = inliner.inline(&nested).expect_err("deep nesting must fail");
+    assert!(matches!(err, Error::HtmlNestingTooDeep { limit: 32, .. }));
+
+    // Too many HTML elements fail during linear prescan.
+    let many_els = "<p>x</p>".repeat(60);
+    let inliner = CssInliner::builder().max_elements(50).build().expect("build");
+    let err = inliner
+        .inline(&many_els)
+        .expect_err("too many elements must fail");
+    assert!(matches!(err, Error::TooManyHtmlElements { limit: 50, .. }));
+
+    // Too many attributes on a single tag fail during linear prescan.
+    let mut wide_tag = String::from("<div");
+    for i in 0..40 {
+        wide_tag.push_str(&format!(" data-a{i}=\"1\""));
+    }
+    wide_tag.push_str("></div>");
+    let inliner = CssInliner::builder()
+        .max_attributes_per_tag(20)
+        .build()
+        .expect("build");
+    let err = inliner
+        .inline(&wide_tag)
+        .expect_err("too many attributes must fail");
+    assert!(matches!(err, Error::TooManyTagAttributes { limit: 20, .. }));
+
+    // Too many CSS rules fail before selector matching.
+    let many_rules = (0..30)
+        .map(|i| format!(".c{i} {{ color: red; }}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let inliner = CssInliner::builder().max_css_rules(10).build().expect("build");
+    let err = inliner
+        .inline_with_css("<p>x</p>", &many_rules)
+        .expect_err("too many rules must fail");
+    assert!(matches!(err, Error::TooManyCssRules { limit: 10, .. }));
+
+    // Too many CSS declarations fail before selector matching.
+    let many_decls = format!(
+        "p {{ {} }}",
+        (0..30)
+            .map(|i| format!("--p{i}: 1px;"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    let inliner = CssInliner::builder()
+        .max_css_declarations(10)
+        .build()
+        .expect("build");
+    let err = inliner
+        .inline_with_css("<p>x</p>", &many_decls)
+        .expect_err("too many declarations must fail");
+    assert!(matches!(err, Error::TooManyCssDeclarations { limit: 10, .. }));
+
+    // Output amplification fails during streaming write.
+    let amplified_html = format!("<html><body>{}</body></html>", "<p>x</p>".repeat(50));
+    let wide_css =
+        "p { background-color: #ffffff; border: 1px solid #cccccc; padding: 12px 16px; margin: 10px 20px; }";
+    let inliner = CssInliner::builder()
+        .max_output_bytes(512)
+        .build()
+        .expect("build");
+    let err = inliner
+        .inline_with_css(&amplified_html, wide_css)
+        .expect_err("output amplification must fail");
+    assert!(matches!(err, Error::OutputTooLarge { limit: 512 }));
+}
+
+#[test]
+fn enforces_exact_css_byte_boundary_including_separators() {
+    // Two 10-byte CSS chunks joined with 1-byte '\n' = 21 bytes total.
+    let chunk_a = "p{color:a}"; // 10 bytes
+    let chunk_b = "a{color:b}"; // 10 bytes
+    assert_eq!(chunk_a.len(), 10);
+    assert_eq!(chunk_b.len(), 10);
+
+    // Limit of 20 bytes must reject because the inserted '\n' makes 21 bytes.
+    let err = CssInliner::builder()
+        .max_css_bytes(20)
+        .css(chunk_a)
+        .css(chunk_b)
+        .build()
+        .expect_err("20-byte budget must reject two 10-byte chunks + newline");
+    assert!(matches!(
+        err,
+        Error::CssTooLarge {
+            actual: 21,
+            limit: 20
+        }
+    ));
+
+    // Limit of 21 bytes succeeds.
+    let inliner = CssInliner::builder()
+        .max_css_bytes(21)
+        .css(chunk_a)
+        .css(chunk_b)
+        .build()
+        .expect("21-byte budget fits both chunks plus newline");
+    assert_eq!(inliner.configured_css().len(), 21);
+
+    // Adding a 1-byte extra CSS chunk plus '\n' exceeds 21 bytes.
+    let err = inliner
+        .inline_with_css("<p>x</p>", " ")
+        .expect_err("extra css + separator must exceed 21 bytes");
+    assert!(matches!(err, Error::CssTooLarge { limit: 21, .. }));
+}
+
+#[cfg(unix)]
+#[test]
+fn fifo_paths_fail_immediately_without_blocking() {
+    use std::process::Command;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let fifo = dir.path().join("pipe.css");
+    let status = Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .expect("mkfifo must be available on Unix");
+    assert!(status.success(), "mkfifo failed");
+
+    // 1. Configured css_file pointing to a FIFO must fail immediately without hanging.
+    let err = CssInliner::builder()
+        .css_file(&fifo)
+        .build()
+        .expect_err("FIFO configured CSS file must be rejected");
+    assert!(
+        matches!(err, Error::InvalidConfigPath { .. }),
+        "expected InvalidConfigPath for FIFO css_file, got {err:?}"
+    );
+
+    // 2. Linked <link rel="stylesheet" href="pipe.css"> inside allowed dir must fail without hanging.
+    let inliner = CssInliner::builder()
+        .allowed_link_dir(dir.path())
+        .build()
+        .expect("build");
+    let html = r#"<html><head><link rel="stylesheet" href="pipe.css"></head><body><p>Hi</p></body></html>"#;
+    let err = inliner
+        .inline(html)
+        .expect_err("FIFO linked stylesheet must be rejected");
+    assert!(
+        matches!(err, Error::DisallowedStylesheetPath { .. }),
+        "expected DisallowedStylesheetPath for FIFO link, got {err:?}"
+    );
+}

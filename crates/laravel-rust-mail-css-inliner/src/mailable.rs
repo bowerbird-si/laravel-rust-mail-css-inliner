@@ -15,6 +15,15 @@ use crate::service::MailCssInliner;
 /// `Illuminate\Mail\Events\MessageSending`, wrapping a mailable with [`MailableExt::inlined`] is
 /// the primary way to inline CSS on outgoing mail.
 ///
+/// # Transport options (`Message::with`)
+///
+/// Plain-text-only and empty-body messages are returned unchanged, preserving any transport
+/// options attached via [`Message::with`]. For HTML messages, `Inlined<M>` rebuilds the [`Message`]
+/// from a rendered [`laravel::mail::Email`], which does not expose arbitrary transport options in
+/// `laravel-rust` 0.3; when an HTML email also uses `.with(...)` (such as a Resend topic), inline
+/// the HTML via [`MailCssInliner::inline_html`] or [`MailCssInliner::inline_view`] before calling
+/// `.with(...)`.
+///
 /// ```no_run
 /// use laravel::mail::{self, Message};
 /// use laravel_rust_mail_css_inliner::MailableExt;
@@ -90,6 +99,10 @@ impl<M: Mailable> IntoResponse for Inlined<M> {
 }
 
 /// Extension methods for wrapping any [`Mailable`] with CSS inlining.
+///
+/// For HTML messages that also attach transport options with [`Message::with`] (such as Resend
+/// topics), use [`MailCssInliner::inline_html`] or [`MailCssInliner::inline_view`] before calling
+/// `.with(...)`. See [`Inlined`] for details.
 pub trait MailableExt: Mailable + Sized {
     /// Wraps this mailable so its HTML body is inlined using the application's configured
     /// [`MailCssInliner`].

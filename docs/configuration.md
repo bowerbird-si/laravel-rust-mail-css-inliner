@@ -16,8 +16,14 @@ Configure CSS files, allowed stylesheet link directories, output flags, and size
 | `MAIL_CSS_INLINER_KEEP_IDS` | `keep_ids` | `true` | Keep `id` attributes on HTML elements |
 | `MAIL_CSS_INLINER_MINIFY_CSS` | `minify_css` | `false` | Omit trailing semicolons and spaces between properties and values |
 | `MAIL_CSS_INLINER_MAX_HTML_BYTES` | `max_html_bytes` | `2097152` (2 MiB) | Maximum byte length of input HTML |
-| `MAIL_CSS_INLINER_MAX_CSS_BYTES` | `max_css_bytes` | `1048576` (1 MiB) | Maximum combined byte length of configured, linked, and extra CSS |
+| `MAIL_CSS_INLINER_MAX_OUTPUT_BYTES` | `max_output_bytes` | `4194304` (4 MiB) | Maximum byte length of serialized output HTML |
+| `MAIL_CSS_INLINER_MAX_CSS_BYTES` | `max_css_bytes` | `1048576` (1 MiB) | Maximum combined byte length of configured, linked, and extra CSS (including newline separators) |
 | `MAIL_CSS_INLINER_MAX_LINK_TAGS` | `max_link_tags` | `32` | Maximum `<link rel="stylesheet">` tags processed per document |
+| `MAIL_CSS_INLINER_MAX_NESTING_DEPTH` | `max_nesting_depth` | `128` | Maximum HTML element nesting depth |
+| `MAIL_CSS_INLINER_MAX_ELEMENTS` | `max_elements` | `10000` | Maximum HTML elements per document |
+| `MAIL_CSS_INLINER_MAX_ATTRIBUTES_PER_TAG` | `max_attributes_per_tag` | `128` | Maximum attributes on any single HTML start tag |
+| `MAIL_CSS_INLINER_MAX_CSS_RULES` | `max_css_rules` | `2000` | Maximum CSS rules/selectors across all CSS sources |
+| `MAIL_CSS_INLINER_MAX_CSS_DECLARATIONS` | `max_css_declarations` | `10000` | Maximum CSS declarations across all sources and inline styles |
 
 Example `.env` configuration:
 

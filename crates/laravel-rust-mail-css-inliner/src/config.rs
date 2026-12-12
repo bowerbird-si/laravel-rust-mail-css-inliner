@@ -2,18 +2,22 @@
 //!
 //! PHP equivalent: `config/css-inliner.php` (`css-inliner.css-files`, default `[]`).
 
+use std::fmt;
 use std::path::PathBuf;
 
 use laravel::config::Section;
 use laravel_rust_mail_css_inliner_core::{
-    CssInliner, DEFAULT_MAX_CSS_BYTES, DEFAULT_MAX_HTML_BYTES, DEFAULT_MAX_LINK_TAGS, Error, InlinerOptions,
-    LinkPolicy,
+    CssInliner, DEFAULT_MAX_ATTRIBUTES_PER_TAG, DEFAULT_MAX_CSS_BYTES, DEFAULT_MAX_CSS_DECLARATIONS,
+    DEFAULT_MAX_CSS_RULES, DEFAULT_MAX_ELEMENTS, DEFAULT_MAX_HTML_BYTES, DEFAULT_MAX_LINK_TAGS,
+    DEFAULT_MAX_NESTING_DEPTH, DEFAULT_MAX_OUTPUT_BYTES, Error, InlinerOptions, LinkPolicy,
 };
 
 /// Configuration for the mail CSS inliner, read from the environment and customizable via
 /// `ApplicationBuilder::with_config`.
 ///
 /// PHP equivalent: `config/css-inliner.php` (`css-inliner.css-files`, default `[]`).
+///
+/// [`fmt::Debug`] summarizes configured path lists by count rather than printing filesystem paths.
 ///
 /// ```
 /// use laravel::Application;
@@ -29,7 +33,7 @@ use laravel_rust_mail_css_inliner_core::{
 ///             .css_file("resources/css/mail.css");
 ///     });
 /// ```
-#[derive(Debug, Clone, Section)]
+#[derive(Clone, Section)]
 #[non_exhaustive]
 pub struct MailCssInlinerConfig {
     /// CSS file paths read from `MAIL_CSS_INLINER_CSS_FILES` (comma-separated).
@@ -66,6 +70,10 @@ pub struct MailCssInlinerConfig {
     /// Maximum HTML input byte length (`MAIL_CSS_INLINER_MAX_HTML_BYTES`, default 2 MiB).
     #[env("MAIL_CSS_INLINER_MAX_HTML_BYTES", default = DEFAULT_MAX_HTML_BYTES)]
     pub max_html_bytes: usize,
+    /// Maximum serialized HTML output byte length (`MAIL_CSS_INLINER_MAX_OUTPUT_BYTES`, default
+    /// 4 MiB).
+    #[env("MAIL_CSS_INLINER_MAX_OUTPUT_BYTES", default = DEFAULT_MAX_OUTPUT_BYTES)]
+    pub max_output_bytes: usize,
     /// Maximum combined CSS byte length (`MAIL_CSS_INLINER_MAX_CSS_BYTES`, default 1 MiB).
     #[env("MAIL_CSS_INLINER_MAX_CSS_BYTES", default = DEFAULT_MAX_CSS_BYTES)]
     pub max_css_bytes: usize,
@@ -73,8 +81,56 @@ pub struct MailCssInlinerConfig {
     /// default 32).
     #[env("MAIL_CSS_INLINER_MAX_LINK_TAGS", default = DEFAULT_MAX_LINK_TAGS)]
     pub max_link_tags: usize,
+    /// Maximum HTML nesting depth (`MAIL_CSS_INLINER_MAX_NESTING_DEPTH`, default 128).
+    #[env("MAIL_CSS_INLINER_MAX_NESTING_DEPTH", default = DEFAULT_MAX_NESTING_DEPTH)]
+    pub max_nesting_depth: usize,
+    /// Maximum HTML elements per document (`MAIL_CSS_INLINER_MAX_ELEMENTS`, default 10,000).
+    #[env("MAIL_CSS_INLINER_MAX_ELEMENTS", default = DEFAULT_MAX_ELEMENTS)]
+    pub max_elements: usize,
+    /// Maximum attributes per HTML start tag (`MAIL_CSS_INLINER_MAX_ATTRIBUTES_PER_TAG`, default
+    /// 128).
+    #[env(
+        "MAIL_CSS_INLINER_MAX_ATTRIBUTES_PER_TAG",
+        default = DEFAULT_MAX_ATTRIBUTES_PER_TAG
+    )]
+    pub max_attributes_per_tag: usize,
+    /// Maximum CSS rules/selectors across all sources (`MAIL_CSS_INLINER_MAX_CSS_RULES`, default
+    /// 2,000).
+    #[env("MAIL_CSS_INLINER_MAX_CSS_RULES", default = DEFAULT_MAX_CSS_RULES)]
+    pub max_css_rules: usize,
+    /// Maximum CSS declarations across all sources (`MAIL_CSS_INLINER_MAX_CSS_DECLARATIONS`,
+    /// default 10,000).
+    #[env(
+        "MAIL_CSS_INLINER_MAX_CSS_DECLARATIONS",
+        default = DEFAULT_MAX_CSS_DECLARATIONS
+    )]
+    pub max_css_declarations: usize,
     /// How `<link rel="stylesheet">` tags are handled (default [`LinkPolicy::Reject`]).
     pub link_policy: LinkPolicy,
+}
+
+impl fmt::Debug for MailCssInlinerConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MailCssInlinerConfig")
+            .field("css_files_count", &self.all_css_files().len())
+            .field("allowed_link_dirs_count", &self.all_allowed_link_dirs().len())
+            .field("keep_style_tags", &self.keep_style_tags)
+            .field("keep_link_tags", &self.keep_link_tags)
+            .field("keep_classes", &self.keep_classes)
+            .field("keep_ids", &self.keep_ids)
+            .field("minify_css", &self.minify_css)
+            .field("max_html_bytes", &self.max_html_bytes)
+            .field("max_output_bytes", &self.max_output_bytes)
+            .field("max_css_bytes", &self.max_css_bytes)
+            .field("max_link_tags", &self.max_link_tags)
+            .field("max_nesting_depth", &self.max_nesting_depth)
+            .field("max_elements", &self.max_elements)
+            .field("max_attributes_per_tag", &self.max_attributes_per_tag)
+            .field("max_css_rules", &self.max_css_rules)
+            .field("max_css_declarations", &self.max_css_declarations)
+            .field("link_policy", &self.link_policy)
+            .finish()
+    }
 }
 
 impl MailCssInlinerConfig {
@@ -137,8 +193,14 @@ impl MailCssInlinerConfig {
         options.keep_ids = self.keep_ids;
         options.minify_css = self.minify_css;
         options.max_html_bytes = self.max_html_bytes;
+        options.max_output_bytes = self.max_output_bytes;
         options.max_css_bytes = self.max_css_bytes;
         options.max_link_tags = self.max_link_tags;
+        options.max_nesting_depth = self.max_nesting_depth;
+        options.max_elements = self.max_elements;
+        options.max_attributes_per_tag = self.max_attributes_per_tag;
+        options.max_css_rules = self.max_css_rules;
+        options.max_css_declarations = self.max_css_declarations;
         options.link_policy = self.link_policy;
         options
     }
@@ -147,18 +209,26 @@ impl MailCssInlinerConfig {
     ///
     /// # Errors
     ///
-    /// Returns [`ConfigError`] if size limits are zero or a configured path is empty or contains a
-    /// NUL byte.
+    /// Returns [`ConfigError`] if size/depth/count limits are zero or a configured path is empty
+    /// or contains a NUL byte.
     pub fn validate(&self) -> Result<(), ConfigError> {
-        if self.max_html_bytes == 0 {
-            return Err(ConfigError(
-                "MAIL_CSS_INLINER_MAX_HTML_BYTES must be greater than zero".to_owned(),
-            ));
-        }
-        if self.max_css_bytes == 0 {
-            return Err(ConfigError(
-                "MAIL_CSS_INLINER_MAX_CSS_BYTES must be greater than zero".to_owned(),
-            ));
+        let nonzero_checks = [
+            (self.max_html_bytes, "MAIL_CSS_INLINER_MAX_HTML_BYTES"),
+            (self.max_output_bytes, "MAIL_CSS_INLINER_MAX_OUTPUT_BYTES"),
+            (self.max_css_bytes, "MAIL_CSS_INLINER_MAX_CSS_BYTES"),
+            (self.max_nesting_depth, "MAIL_CSS_INLINER_MAX_NESTING_DEPTH"),
+            (self.max_elements, "MAIL_CSS_INLINER_MAX_ELEMENTS"),
+            (
+                self.max_attributes_per_tag,
+                "MAIL_CSS_INLINER_MAX_ATTRIBUTES_PER_TAG",
+            ),
+            (self.max_css_rules, "MAIL_CSS_INLINER_MAX_CSS_RULES"),
+            (self.max_css_declarations, "MAIL_CSS_INLINER_MAX_CSS_DECLARATIONS"),
+        ];
+        for (value, name) in nonzero_checks {
+            if value == 0 {
+                return Err(ConfigError(format!("{name} must be greater than zero")));
+            }
         }
         for path in &self.extra_css_files {
             if path.as_os_str().is_empty() || path.to_string_lossy().contains('\0') {

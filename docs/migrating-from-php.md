@@ -96,17 +96,29 @@ Every `diverged` row in [`parity.toml`](../parity.toml) is listed here with what
 5. **HTML5 serialization (`inliner.html_serialization`):**
    Uses `html5ever` and `css-inline` HTML5 serialization rather than libxml2 HTML4 serialization. Modern `<!DOCTYPE html>`, attribute ordering, quote escaping, and declaration whitespace may differ while the inlined CSS declarations match.
 
-6. **UTF-8 mail bodies (`mail.charset_preserved`):**
+6. **Custom converter (`inliner.custom_converter`):**
+   PHP's `CssInlinerPlugin` accepts a replacement `TijsVerkoyen\CssToInlineStyles` instance. Rust exposes `InlinerOptions` and the `StylesheetLoader` trait on `CssInlinerBuilder` rather than swapping the underlying CSS engine.
+
+7. **`data-css-inline="ignore"` (`inliner.ignore_attribute`):**
+   PHP inlines every `<style>` block regardless of `data-css-inline` attributes. `css-inline` honors `data-css-inline="ignore"` to skip marked `<style>` blocks and elements.
+
+8. **Empty-body emails (`mail.empty_body`):**
+   PHP's Symfony Mailer `Email::getBody()` throws `LogicException` when an email has no text, HTML, or attachments. Laravel for Rust allows empty-body messages (such as provider template emails) and passes them through unchanged without invoking the inliner.
+
+9. **UTF-8 mail bodies (`mail.charset_preserved`):**
    Laravel for Rust represents `Email::html()` and `Email::text()` as UTF-8 strings, so alternate MIME text-part charsets do not apply.
 
-7. **Typed configuration (`laravel.config_publish`):**
-   Configuration uses `MailCssInlinerConfig`, environment variables, and `with_config` instead of `vendor:publish`.
+10. **Explicit provider registration (`laravel.provider_autodiscovery`):**
+    PHP auto-discovers `LaravelMailCssInlinerServiceProvider` via Composer metadata. Laravel for Rust requires explicit registration with `providers.add(MailCssInlinerServiceProvider::new())`.
 
-8. **Explicit mail wrapper (`laravel.event.message_sending`):**
-   `laravel-rust` 0.3 has no `MessageSending` event or mutable `Email` hook, so wrap mailables with `.inlined()` or call `MailCssInliner::inline_message` / `inline_view` / `inline_html`.
+11. **Typed configuration (`laravel.config_publish`):**
+    Configuration uses `MailCssInlinerConfig`, environment variables, and `with_config` instead of `vendor:publish`.
 
-9. **No Symfony Mailer events (`laravel.event.symfony_message`):**
-   Laravel for Rust uses `laravel::mail` rather than Symfony Mailer.
+12. **Explicit mail wrapper (`laravel.event.message_sending`):**
+    `laravel-rust` 0.3 has no `MessageSending` event or mutable `Email` hook, so wrap mailables with `.inlined()` or call `MailCssInliner::inline_message` / `inline_view` / `inline_html`.
+
+13. **No Symfony Mailer events (`laravel.event.symfony_message`):**
+    Laravel for Rust uses `laravel::mail` rather than Symfony Mailer.
 
 ## Migration traps
 

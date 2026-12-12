@@ -15,9 +15,14 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+cap-std = "4"
 css-inline = { version = "0.27", default-features = false }
+cssparser = "0.38"
 html5ever = "0.40"
 thiserror = "2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }

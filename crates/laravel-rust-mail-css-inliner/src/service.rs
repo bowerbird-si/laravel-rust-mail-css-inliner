@@ -200,11 +200,14 @@ impl MailCssInliner {
     /// [`Message`] with plain-text bodies, attachments, inline images, recipients, subject,
     /// headers, and tags preserved.
     ///
-    /// Plain-text-only and empty-body messages are returned without invoking the CSS inliner.
+    /// Plain-text-only and empty-body messages are returned unchanged without invoking the CSS
+    /// inliner (preserving any transport options added with [`Message::with`]).
     ///
-    /// Note: transport-specific options added with [`Message::with`] (such as Resend templates or
-    /// topics) cannot be read back from [`Email`] in `laravel-rust` 0.3; apply `.with(...)` on the
-    /// returned `Message` if needed.
+    /// For messages with an HTML body, transport-specific options added with [`Message::with`]
+    /// (such as Resend topics) cannot be read back from [`Email`] in `laravel-rust` 0.3; either
+    /// apply `.with(...)` on the returned `Message` or inline HTML directly with
+    /// [`inline_html`](Self::inline_html) / [`inline_view`](Self::inline_view) before building the
+    /// `Message`.
     ///
     /// # Errors
     ///
@@ -214,7 +217,10 @@ impl MailCssInliner {
     ///
     /// Panics if called outside a Laravel application context.
     pub fn inline_message(&self, message: Message) -> laravel::Result<Message> {
-        let email = mail::render(message)?;
+        let email = mail::render(message.clone())?;
+        if email.html().is_none() {
+            return Ok(message);
+        }
         self.rebuild_message_from_email(&email)
     }
 

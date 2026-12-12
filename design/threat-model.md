@@ -19,9 +19,9 @@
 - **Risk:** Untrusted markup in an email body could inject `<link rel="stylesheet" href="/etc/passwd">` or path-traversal sequences (`../../secret.env`) to cause the inliner to read files outside intended stylesheet directories.
 - **Mitigation:**
   - `css-inline` is compiled with `default-features = false` (neither its `file` nor `http` feature is enabled), eliminating ambient filesystem and network access in the underlying engine.
-  - Configured `css_files` are loaded only from operator-supplied config paths.
+  - Configured `css_files` are opened nonblocking (`O_NONBLOCK` on Unix), verified via `metadata().is_file()` on the opened descriptor, and read up to `max_css_bytes`.
   - `<link rel="stylesheet" href="...">` resolution is disabled by default (`allowed_link_dirs` is empty).
-  - When `allowed_link_dirs` is configured, every `href` is validated before opening: URL schemes, null bytes, empty paths, and absolute paths are rejected; the path is joined onto each canonicalized allowed root, canonicalized to resolve symlinks and `..`, verified to remain strictly inside the canonical root, checked to be a regular file, and read up to `max_css_bytes`.
+  - When `allowed_link_dirs` is configured, each directory is opened once at build time as a held `cap_std::fs::Dir` handle. Every `href` is validated before opening (rejecting control characters, empty strings, URI schemes, NUL bytes, backslashes, colons, leading `/`, and `..` segments), opened relative to the held directory FD (`openat2(RESOLVE_BENEATH)` on Linux) with `O_NONBLOCK` on Unix, verified via `metadata().is_file()` on the opened descriptor, and read up to the remaining `max_css_bytes` budget. Keep allowed directories owned and writable only by trusted operators.
 
 ### 2. Server-side request forgery (SSRF) via remote stylesheets
 - **Risk:** `<link rel="stylesheet" href="https://...">` or protocol-relative `href="//..."` could trigger outbound HTTP requests to internal services or metadata endpoints.
@@ -32,17 +32,22 @@
 ### 3. Denial of service (memory and CPU exhaustion)
 - **Risk:** Oversized HTML bodies, huge stylesheets, or excessive `<link>` tags could exhaust memory or CPU during email rendering or queued mail delivery.
 - **Mitigation:**
-  - Configurable hard limits with conservative defaults:
+  - Configurable hard limits enforced before or during expensive work:
     - `max_html_bytes` (default 2 MiB) checked before parsing HTML.
-    - `max_css_bytes` (default 1 MiB) enforced cumulatively across configured files and resolved `<link>` stylesheets using bounded reads (`Read::take`), never reading unbounded files into memory.
-    - `max_link_tags` (default 32) limiting the number of `<link rel="stylesheet">` tags processed per document.
-  - Fuzz targets exercise HTML parsing, `<link>` extraction, path containment validation, and CSS inlining on arbitrary byte inputs to ensure no panics or unbounded loops.
+    - Linear `O(n)` pre-scan rejecting `max_elements` (default 10,000) and `max_attributes_per_tag` (default 128) before `html5ever` runs.
+    - Iterative HTML tree traversal enforcing `max_nesting_depth` (default 128) before `css-inline`'s recursive serializer runs.
+    - `max_css_bytes` (default 1 MiB, including separator newlines) enforced cumulatively with bounded reads (`Read::take`).
+    - `max_css_rules` (default 2,000) and `max_css_declarations` (default 10,000) enforced during CSS pre-validation before selector matching.
+    - `max_output_bytes` (default 4 MiB) enforced via a streaming `BoundedWriter` passed to `css_inline::CSSInliner::inline_to`.
+    - `max_link_tags` (default 32) limiting `<link rel="stylesheet">` tags per document.
+  - Fuzz targets exercise HTML parsing, `<link>` extraction, path containment validation, and CSS inlining on arbitrary byte inputs.
 
-### 4. HTML injection / XSS in email markup
-- **Risk:** CSS inlining rewrites HTML and `style` attributes; malformed CSS or HTML could break out of attribute quotes or alter markup semantics.
+### 4. HTML attribute injection / XSS via CSS inlining
+- **Risk:** CSS property names containing decoded CSS escapes (such as `\22` -> `"`) or malformed CSS could break out of double-quoted `style="..."` attributes during serialization and inject arbitrary HTML attributes.
 - **Mitigation:**
-  - HTML parsing and serialization rely on html5ever / `css-inline` (spec-compliant HTML5 parser and serializer that escapes attribute values).
-  - This crate does not sanitize untrusted HTML against XSS (for example `<script>` tags or event handler attributes). Applications interpolating untrusted HTML into emails must sanitize it before or after inlining.
+  - Every CSS declaration across `<style>` blocks (HTML and SVG), configured CSS files, `<link>` stylesheets, extra CSS, and existing inline `style` attributes is validated with `cssparser` before inlining; unsafe decoded property names fail closed with `Error::UnsafeCssPropertyName`.
+  - After serialization, the output HTML is reparsed with `html5ever` to verify that inlining never introduced any HTML attribute other than `style`.
+  - This crate does not sanitize untrusted HTML against pre-existing XSS (for example `<script>` tags or event handler attributes already in the input HTML). Applications interpolating untrusted HTML into emails must sanitize it before or after inlining.
 
 ### 5. Information disclosure in errors and logs
 - **Risk:** Error messages or `Debug` output could leak filesystem paths or email content into logs.

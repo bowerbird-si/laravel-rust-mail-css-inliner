@@ -318,9 +318,9 @@ fn important_cascade_follows_w3c_css_specification() {
         .declarations
         .get("color")
         .expect("color present");
-    assert!(
-        color_spec == "red" || color_spec == "red !important",
-        "unexpected color for `{}`: {color_spec}",
+    assert_eq!(
+        color_spec, "red !important",
+        "unexpected color for `{}`",
         case_spec.id
     );
 
@@ -343,9 +343,9 @@ fn important_cascade_follows_w3c_css_specification() {
         .declarations
         .get("color")
         .expect("color present");
-    assert!(
-        color_inline.starts_with("red"),
-        "expected stylesheet !important to beat non-important inline style in `{}`: got `{color_inline}`",
+    assert_eq!(
+        color_inline, "red !important",
+        "expected stylesheet !important to beat non-important inline style in `{}`",
         case_inline.id
     );
     assert_eq!(
@@ -365,9 +365,9 @@ fn important_cascade_follows_w3c_css_specification() {
         .declarations
         .get("color")
         .expect("color present");
-    assert!(
-        color_both.starts_with("blue"),
-        "expected inline !important to win in `{}`: got `{color_both}`",
+    assert_eq!(
+        color_both, "blue !important",
+        "expected inline !important to win in `{}`",
         case_both.id
     );
 }
@@ -438,6 +438,30 @@ fn mail_html_fixtures_match_php() {
         }
         assert_case_matches_php(&case);
     }
+}
+
+#[test]
+fn style_block_marked_data_css_inline_ignore_is_skipped() {
+    let inliner = CssInliner::new();
+    let html = r#"<!DOCTYPE html><html><head>
+        <style data-css-inline="ignore">p { color: red; }</style>
+        <style>.active { font-weight: bold; }</style>
+    </head><body><p class="active">Text</p></body></html>"#;
+
+    let out = inliner.inline(html).expect("inline succeeds");
+    let dom = inspect_rust_html(&out);
+    assert_eq!(dom.styled_elements.len(), 1);
+    assert_eq!(
+        dom.styled_elements[0]
+            .declarations
+            .get("font-weight")
+            .map(String::as_str),
+        Some("bold")
+    );
+    assert!(
+        !dom.styled_elements[0].declarations.contains_key("color"),
+        "ignored style block should not inline color: {out}"
+    );
 }
 
 #[test]
