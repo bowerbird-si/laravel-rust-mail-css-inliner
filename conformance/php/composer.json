@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-mail-css-inliner-conformance",
+    "description": "The PHP oracle for laravel-rust-mail-css-inliner's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "fedeisas/laravel-mail-css-inliner": "6.0.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
