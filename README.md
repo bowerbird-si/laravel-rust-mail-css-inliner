@@ -77,7 +77,18 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/blob/main/docs/index.md).
+Add `laravel-rust-mail-css-inliner` to your Laravel for Rust application, or depend on
+`laravel-rust-mail-css-inliner-core` directly when you do not need the framework.
+
+Register `MailCssInlinerServiceProvider` in your application builder, configure shared stylesheets
+through `MAIL_CSS_INLINER_CSS_FILES` or `MailCssInlinerConfig::css_file`, and wrap outgoing
+mailables with `MailableExt::inlined()`.
+
+See the [documentation](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/blob/main/docs/index.md)
+for [Getting started](docs/getting-started.md), [Configuration](docs/configuration.md),
+[Cookbook](docs/cookbook.md), [Testing](docs/testing.md),
+[Migrating from PHP](docs/migrating-from-php.md), [Troubleshooting](docs/troubleshooting.md),
+and [Security](docs/security.md).
 
 ## Compatibility
 
@@ -89,7 +100,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/bl
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-42 tests · 41 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+46 tests · 41 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
