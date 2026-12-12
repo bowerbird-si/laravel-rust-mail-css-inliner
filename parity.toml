@@ -5,37 +5,379 @@ schema = 1
 [upstream]
 package = "fedeisas/laravel-mail-css-inliner"
 version = "6.0.0"
-commit = "5282b0ea8a44832c7aaa711426b0bf990384ba58"     # the full commit SHA of that release
+commit = "5282b0ea8a44832c7aaa711426b0bf990384ba58"
 license = "MIT"
 url = "https://github.com/fedeisas/laravel-mail-css-inliner"
 
 [environment]
 # The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
+image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cbadecf3fdcea15e445b9d86e0f2fc8ab07ed17686de"
+php = "8.5"
 
 [environment.packages]
 "fedeisas/laravel-mail-css-inliner" = "6.0.0"
+"illuminate/mail" = "v13.46.0"
+"illuminate/support" = "v13.46.0"
+"symfony/mailer" = "v7.4.26"
+"tijsverkoyen/css-to-inline-styles" = "v2.4.0"
 
 [regenerate]
-setup = "install-php-extensions @composer >/dev/null"
+setup = "install-php-extensions @composer mbstring >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 41
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-12
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ---------------------------------------------------------------------------
+# Core CSS inlining abilities
+# ---------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of fedeisas/laravel-mail-css-inliner"
+id = "inliner.style_tags"
+upstream = "CssInlinerPlugin::processHtmlTextPart (<style> blocks)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:basic-with-media",
+]
+
+[[ability]]
+id = "inliner.multiple_style_blocks"
+upstream = "Multiple <style> blocks in <head> and <body>"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:multiple-blocks",
+  "conformance/fixtures/style-tags.json#style:in-body",
+]
+
+[[ability]]
+id = "inliner.configured_css_files"
+upstream = "CssInlinerPlugin::__construct(array $filesToInline)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::css_files_match_php_fixtures",
+  "conformance/fixtures/css-files.json#files:single",
+  "conformance/fixtures/css-files.json#files:multiple-order",
+  "conformance/fixtures/css-files.json#files:multiple-reversed",
+]
+
+[[ability]]
+id = "inliner.link_stylesheet_single"
+upstream = "CssInlinerPlugin::extractCssFilesFromMailBody (single <link rel=\"stylesheet\">)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::link_tags_match_php_fixtures",
+  "conformance/fixtures/link-tags.json#link:single",
+]
+
+[[ability]]
+id = "inliner.link_stylesheet_multiple"
+upstream = "CssInlinerPlugin::extractCssFilesFromMailBody (multiple <link rel=\"stylesheet\">)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::link_tags_match_php_fixtures",
+  "conformance/fixtures/link-tags.json#link:multiple",
+]
+
+[[ability]]
+id = "inliner.link_non_stylesheet_preserved"
+upstream = "CssInlinerPlugin::extractCssFilesFromMailBody (non-stylesheet <link> preserved)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::link_tags_match_php_fixtures",
+  "conformance/fixtures/link-tags.json#link:non-stylesheet-preserved",
+]
+
+[[ability]]
+id = "inliner.link_mixed_types"
+upstream = "CssInlinerPlugin::extractCssFilesFromMailBody (mixed stylesheet and non-stylesheet <link>)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::link_tags_match_php_fixtures",
+  "conformance/fixtures/link-tags.json#link:mixed-types",
+]
+
+[[ability]]
+id = "inliner.link_rel_case_exact"
+upstream = "CssInlinerPlugin::extractCssFilesFromMailBody (exact lowercase rel=\"stylesheet\" match)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::link_tags_match_php_fixtures",
+  "conformance/fixtures/link-tags.json#link:rel-case-mismatch",
+]
+
+[[ability]]
+id = "inliner.link_path_restriction"
+upstream = "CssInlinerPlugin::loadCssFromFiles on <link href> local paths"
+status = "diverged"
+core = false
+reason = "Resolves local <link rel=\"stylesheet\"> paths only inside explicitly configured allowed directories (empty by default) and rejects traversal, absolute paths, and escaping symlinks."
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/security.rs::rejects_local_link_when_no_allowed_dirs_configured",
+  "crates/laravel-rust-mail-css-inliner-core/tests/security.rs::rejects_path_traversal_outside_allowed_dir",
+  "crates/laravel-rust-mail-css-inliner-core/tests/security.rs::rejects_symlink_escaping_allowed_dir",
+]
+
+[[ability]]
+id = "inliner.link_remote_stylesheet"
+upstream = "CssInlinerPlugin::loadCssFromFiles on remote <link href> URLs"
+status = "diverged"
+core = false
+reason = "Remote stylesheet fetching is disabled by default so inlining makes no outbound network requests; callers may opt in through a custom StylesheetLoader or pre-load CSS via configured files."
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/security.rs::rejects_remote_and_scheme_stylesheets_by_default",
+]
+
+[[ability]]
+id = "inliner.media_queries_preserved"
+upstream = "CssToInlineStyles::convert (@media rules preserved in <style>)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::media_queries_remain_in_style_tag_and_are_not_inlined",
+  "conformance/fixtures/style-tags.json#style:basic-with-media",
+  "conformance/fixtures/style-tags.json#style:media-queries-only",
+]
+
+[[ability]]
+id = "inliner.specificity_and_cascade"
+upstream = "CssToInlineStyles::convert (selector specificity and cascade order)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:specificity-selectors",
+  "conformance/fixtures/style-tags.json#style:cascade-same-specificity",
+]
+
+[[ability]]
+id = "inliner.existing_inline_styles"
+upstream = "CssToInlineStyles::convert (merge and preserve existing style attributes)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:existing-inline-precedence",
+  "conformance/fixtures/style-tags.json#style:existing-inline-no-semicolon",
+]
+
+[[ability]]
+id = "inliner.important_specificity"
+upstream = "CssToInlineStyles::convert (!important overrides specificity and inline !important wins)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::important_cascade_follows_w3c_css_specification",
+  "conformance/fixtures/style-tags.json#style:important-overrides-specificity",
+  "conformance/fixtures/style-tags.json#style:important-both-stylesheet-and-inline",
+]
+
+[[ability]]
+id = "inliner.important_vs_inline"
+upstream = "CssToInlineStyles::convert (stylesheet !important vs normal inline style)"
+status = "diverged"
+core = false
+reason = "Follows W3C CSS cascade where stylesheet !important declarations override non-important inline style attributes; PHP's css-to-inline-styles keeps the existing inline style value."
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::important_cascade_follows_w3c_css_specification",
+  "conformance/fixtures/style-tags.json#style:important-vs-existing-inline",
+]
+
+[[ability]]
+id = "inliner.pseudo_classes"
+upstream = "CssToInlineStyles::convert (dynamic pseudo-classes skipped, structural matched)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:pseudo-classes-and-elements",
+]
+
+[[ability]]
+id = "inliner.css_precedence"
+upstream = "Precedence across <style>, configured css-files, <link> tags, and inline styles"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::css_files_match_php_fixtures",
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::link_tags_match_php_fixtures",
+  "conformance/fixtures/css-files.json#files:combined-with-style-tag",
+  "conformance/fixtures/css-files.json#files:combined-with-inline-style",
+  "conformance/fixtures/link-tags.json#link:precedence-all-sources",
+]
+
+[[ability]]
+id = "inliner.shorthand_and_fonts"
+upstream = "CssToInlineStyles::convert (shorthand properties and quoted font families)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:shorthand-and-quoted-fonts",
+]
+
+[[ability]]
+id = "inliner.charset_and_utf8"
+upstream = "UTF-8 text, HTML entities, comments, and MSO conditional comments preserved"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::utf8_entities_and_mso_comments_are_preserved",
+  "conformance/fixtures/style-tags.json#style:utf8-entities-comments",
+]
+
+[[ability]]
+id = "inliner.no_css_passthrough"
+upstream = "HTML with no CSS rules or empty <style> passes through cleanly"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::css_files_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:no-css",
+  "conformance/fixtures/style-tags.json#style:empty-style-tag",
+  "conformance/fixtures/css-files.json#files:no-matching-selectors",
+]
+
+[[ability]]
+id = "inliner.empty_html"
+upstream = "Empty HTML input passed to CssInlinerPlugin"
+status = "diverged"
+core = false
+reason = "Returns an empty string cleanly without error instead of throwing PHP 8's DOMDocument::loadHTML() ValueError."
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::empty_html_returns_empty_string_without_error",
+  "conformance/fixtures/style-tags.json#style:empty-html",
+]
+
+[[ability]]
+id = "inliner.html_fragment"
+upstream = "HTML fragments without outer <html>/<body> wrappers"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:html-fragment",
+]
+
+[[ability]]
+id = "inliner.malformed_css"
+upstream = "Malformed CSS declarations ignored while valid rules still inline"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+  "conformance/fixtures/style-tags.json#style:malformed-rule-with-valid",
+]
+
+[[ability]]
+id = "inliner.html_serialization"
+upstream = "DOMDocument HTML serialization (doctype, attribute order, declaration whitespace)"
+status = "diverged"
+core = false
+reason = "Uses html5ever and css-inline HTML5 serialization, which preserves modern doctypes and CSS declaration formatting instead of libxml2 HTML4 serialization."
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::style_tags_match_php_fixtures",
+]
+
+[[ability]]
+id = "inliner.custom_converter"
+upstream = "CssInlinerPlugin::__construct($filesToInline, ?CssToInlineStyles $converter)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner-core/tests/conformance.rs::custom_stylesheet_loader_replaces_filesystem_resolution",
+]
+
+# ---------------------------------------------------------------------------
+# Mail message and multipart abilities (adapter PR)
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "mail.html_body"
+upstream = "CssInlinerPlugin::handleSymfonyEmail (HTML body)"
 status = "planned"
 core = true
+
+[[ability]]
+id = "mail.plain_text_unmodified"
+upstream = "CssInlinerPlugin::processPart (text/plain unmodified)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mail.multipart_alternative"
+upstream = "CssInlinerPlugin::processPart (AlternativePart HTML + plain text)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mail.attachments_preserved"
+upstream = "CssInlinerPlugin::processPart (MixedPart attachments and inline images preserved)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mail.empty_body"
+upstream = "CssInlinerPlugin::handleSymfonyEmail (null body no-op)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "mail.charset_preserved"
+upstream = "CssInlinerPlugin::processHtmlTextPart (TextPart Content-Type charset)"
+status = "diverged"
+core = false
+reason = "Laravel for Rust represents rendered email HTML and plain-text bodies as UTF-8 strings, so alternate MIME text-part charsets do not apply."
+
+# ---------------------------------------------------------------------------
+# Laravel framework integration abilities (adapter PR)
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "laravel.config.css_files"
+upstream = "config('css-inliner.css-files') (default [])"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.service_provider"
+upstream = "LaravelMailCssInlinerServiceProvider::register"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.config_publish"
+upstream = "LaravelMailCssInlinerServiceProvider::boot (vendor:publish config/css-inliner.php)"
+status = "diverged"
+core = false
+reason = "Laravel for Rust configures packages through typed Section structs, environment variables, and ApplicationBuilder::with_config rather than published PHP config files."
+
+[[ability]]
+id = "laravel.event.message_sending"
+upstream = "Event::listen(MessageSending::class, CssInlinerPlugin::class)"
+status = "diverged"
+core = true
+reason = "Laravel for Rust 0.3 does not expose a pre-send mail event or mutable Email hook; the adapter provides explicit MailableExt::inlined(), Inlined<M>, and MailCssInliner helpers instead."
+
+[[ability]]
+id = "laravel.event.symfony_message"
+upstream = "CssInlinerPlugin::handleSymfonyEvent(MessageEvent $event)"
+status = "diverged"
+core = false
+reason = "Laravel for Rust uses its own laravel::mail subsystem rather than Symfony Mailer, so Symfony Mailer events do not exist."

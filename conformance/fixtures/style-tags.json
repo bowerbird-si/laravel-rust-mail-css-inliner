@@ -1,0 +1,690 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "carbonphp/carbon-doctrine-types": "3.2.1",
+            "dflydev/dot-access-data": "v3.0.3",
+            "doctrine/inflector": "2.1.1",
+            "doctrine/lexer": "3.0.3",
+            "egulias/email-validator": "4.0.5",
+            "fedeisas/laravel-mail-css-inliner": "6.0.0",
+            "illuminate/collections": "v13.46.0",
+            "illuminate/conditionable": "v13.46.0",
+            "illuminate/container": "v13.46.0",
+            "illuminate/contracts": "v13.46.0",
+            "illuminate/macroable": "v13.46.0",
+            "illuminate/mail": "v13.46.0",
+            "illuminate/reflection": "v13.46.0",
+            "illuminate/support": "v13.46.0",
+            "league/commonmark": "2.10.12",
+            "league/config": "v1.2.0",
+            "nesbot/carbon": "3.15.2",
+            "nette/schema": "v1.4.0",
+            "nette/utils": "v4.1.6",
+            "paragonie/random_compat": "v9.99.100",
+            "psr/clock": "1.0.0",
+            "psr/container": "2.0.2",
+            "psr/event-dispatcher": "1.0.0",
+            "psr/log": "3.0.2",
+            "psr/simple-cache": "3.0.0",
+            "symfony/clock": "v8.2.0",
+            "symfony/css-selector": "v8.2.1",
+            "symfony/deprecation-contracts": "v3.8.1",
+            "symfony/event-dispatcher": "v8.2.1",
+            "symfony/event-dispatcher-contracts": "v3.8.1",
+            "symfony/mailer": "v7.4.26",
+            "symfony/mime": "v8.2.1",
+            "symfony/polyfill-intl-idn": "v1.43.0",
+            "symfony/polyfill-intl-normalizer": "v1.43.0",
+            "symfony/polyfill-mbstring": "v1.44.1",
+            "symfony/polyfill-php80": "v1.43.0",
+            "symfony/polyfill-php84": "v1.43.0",
+            "symfony/polyfill-php85": "v1.44.0",
+            "symfony/polyfill-php86": "v1.44.1",
+            "symfony/polyfill-time": "v1.42.0",
+            "symfony/service-contracts": "v3.8.1",
+            "symfony/translation": "v8.2.1",
+            "symfony/translation-contracts": "v3.8.1",
+            "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "group": "style-tags",
+    "cases": [
+        {
+            "id": "style:basic-with-media",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html>\n<html>\n<head>\n<style>\n.block {\n    width: 100px;\n    height: 20px;\n}\ndiv.block ul li.small {\n    margin: 10px;\n}\n.picture-feed {\n    width: 50%;\n}\n@media (max-width: 768px) {\n    .picture-feed {\n        width: 100%;\n    }\n}\n</style>\n</head>\n<body>\n<div><img class=\"picture-feed\" src=\"photo.jpg\"></div>\n<div class=\"block\">text<ul><li>Big list</li><li class=\"small\">Small list</li></ul></div>\n</body>\n</html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head>\n<style>\n.block {\n    width: 100px;\n    height: 20px;\n}\ndiv.block ul li.small {\n    margin: 10px;\n}\n.picture-feed {\n    width: 50%;\n}\n@media (max-width: 768px) {\n    .picture-feed {\n        width: 100%;\n    }\n}\n</style>\n</head>\n<body>\n<div><img class=\"picture-feed\" src=\"photo.jpg\" style=\"width: 50%;\"></div>\n<div class=\"block\" style=\"width: 100px; height: 20px;\">text<ul>\n<li>Big list</li>\n<li class=\"small\" style=\"margin: 10px;\">Small list</li>\n</ul>\n</div>\n</body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "img",
+                            "id": null,
+                            "class": "picture-feed",
+                            "raw_style": "width: 50%;",
+                            "declarations": {
+                                "width": "50%"
+                            }
+                        },
+                        {
+                            "tag": "div",
+                            "id": null,
+                            "class": "block",
+                            "raw_style": "width: 100px; height: 20px;",
+                            "declarations": {
+                                "height": "20px",
+                                "width": "100px"
+                            }
+                        },
+                        {
+                            "tag": "li",
+                            "id": null,
+                            "class": "small",
+                            "raw_style": "margin: 10px;",
+                            "declarations": {
+                                "margin": "10px"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:multiple-blocks",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { color: red; font-size: 14px; }</style><style>p { color: blue; }</style></head><body><p>Hello</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head>\n<style>p { color: red; font-size: 14px; }</style>\n<style>p { color: blue; }</style>\n</head>\n<body><p style=\"font-size: 14px; color: blue;\">Hello</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-size: 14px; color: blue;",
+                            "declarations": {
+                                "color": "blue",
+                                "font-size": "14px"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 2,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:in-body",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head></head><body><style>.notice { color: green; }</style><p class=\"notice\">Notice</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head></head>\n<body>\n<style>.notice { color: green; }</style>\n<p class=\"notice\" style=\"color: green;\">Notice</p>\n</body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": "notice",
+                            "raw_style": "color: green;",
+                            "declarations": {
+                                "color": "green"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:specificity-selectors",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { color: black; margin: 4px; } .lead { color: navy; } #hero { color: purple; } div > p.lead { font-weight: bold; } h1 + p { padding-top: 8px; } a[data-role=\"cta\"] { background-color: orange; } h1, h2 { font-family: sans-serif; }</style></head><body><div><h1>Title</h1><p id=\"hero\" class=\"lead\">Intro</p><h2>Sub</h2><a data-role=\"cta\" href=\"https://example.test\">Go</a></div></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>p { color: black; margin: 4px; } .lead { color: navy; } #hero { color: purple; } div > p.lead { font-weight: bold; } h1 + p { padding-top: 8px; } a[data-role=\"cta\"] { background-color: orange; } h1, h2 { font-family: sans-serif; }</style></head>\n<body><div>\n<h1 style=\"font-family: sans-serif;\">Title</h1>\n<p id=\"hero\" class=\"lead\" style=\"margin: 4px; padding-top: 8px; font-weight: bold; color: purple;\">Intro</p>\n<h2 style=\"font-family: sans-serif;\">Sub</h2>\n<a data-role=\"cta\" href=\"https://example.test\" style=\"background-color: orange;\">Go</a>\n</div></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "h1",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-family: sans-serif;",
+                            "declarations": {
+                                "font-family": "sans-serif"
+                            }
+                        },
+                        {
+                            "tag": "p",
+                            "id": "hero",
+                            "class": "lead",
+                            "raw_style": "margin: 4px; padding-top: 8px; font-weight: bold; color: purple;",
+                            "declarations": {
+                                "color": "purple",
+                                "font-weight": "bold",
+                                "margin": "4px",
+                                "padding-top": "8px"
+                            }
+                        },
+                        {
+                            "tag": "h2",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-family: sans-serif;",
+                            "declarations": {
+                                "font-family": "sans-serif"
+                            }
+                        },
+                        {
+                            "tag": "a",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "background-color: orange;",
+                            "declarations": {
+                                "background-color": "orange"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:cascade-same-specificity",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>.card { padding: 8px; color: red; padding: 12px; } .card { color: green; }</style></head><body><div class=\"card\">Card</div></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>.card { padding: 8px; color: red; padding: 12px; } .card { color: green; }</style></head>\n<body><div class=\"card\" style=\"padding: 12px; color: green;\">Card</div></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "div",
+                            "id": null,
+                            "class": "card",
+                            "raw_style": "padding: 12px; color: green;",
+                            "declarations": {
+                                "color": "green",
+                                "padding": "12px"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:existing-inline-precedence",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { color: red; font-size: 16px; margin: 10px; }</style></head><body><p style=\"color: blue; padding: 4px;\">Styled</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>p { color: red; font-size: 16px; margin: 10px; }</style></head>\n<body><p style=\"font-size: 16px; margin: 10px; color: blue; padding: 4px;\">Styled</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-size: 16px; margin: 10px; color: blue; padding: 4px;",
+                            "declarations": {
+                                "color": "blue",
+                                "font-size": "16px",
+                                "margin": "10px",
+                                "padding": "4px"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:existing-inline-no-semicolon",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { font-size: 16px; color: red; }</style></head><body><p style=\"color: blue\">Styled</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>p { font-size: 16px; color: red; }</style></head>\n<body><p style=\"font-size: 16px; color: blue;\">Styled</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-size: 16px; color: blue;",
+                            "declarations": {
+                                "color": "blue",
+                                "font-size": "16px"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:important-overrides-specificity",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { color: red !important; } #hero { color: blue; }</style></head><body><p id=\"hero\">Important</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>p { color: red !important; } #hero { color: blue; }</style></head>\n<body><p id=\"hero\" style=\"color: red !important;\">Important</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": "hero",
+                            "class": null,
+                            "raw_style": "color: red !important;",
+                            "declarations": {
+                                "color": "red !important"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:important-vs-existing-inline",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { color: red !important; font-size: 18px; }</style></head><body><p style=\"color: blue; font-size: 12px;\">Inline</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>p { color: red !important; font-size: 18px; }</style></head>\n<body><p style=\"color: blue; font-size: 12px;\">Inline</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "color: blue; font-size: 12px;",
+                            "declarations": {
+                                "color": "blue",
+                                "font-size": "12px"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:important-both-stylesheet-and-inline",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>p { color: red !important; }</style></head><body><p style=\"color: blue !important;\">Both</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>p { color: red !important; }</style></head>\n<body><p style=\"color: blue !important;\">Both</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "color: blue !important;",
+                            "declarations": {
+                                "color": "blue !important"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:media-queries-only",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>@media (max-width: 600px) { .mobile { width: 100%; } } @media screen and (prefers-color-scheme: dark) { body { background-color: #000000; } }</style></head><body><div class=\"mobile\">Content</div></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>@media (max-width: 600px) { .mobile { width: 100%; } } @media screen and (prefers-color-scheme: dark) { body { background-color: #000000; } }</style></head>\n<body><div class=\"mobile\">Content</div></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:pseudo-classes-and-elements",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>a { color: blue; } a:hover { color: red; } a:focus { outline: none; } p::before { content: \"*\"; } li:first-child { font-weight: bold; }</style></head><body><a href=\"https://example.test\">Link</a><p>Note</p><ul><li>One</li><li>Two</li></ul></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>a { color: blue; } a:hover { color: red; } a:focus { outline: none; } p::before { content: \"*\"; } li:first-child { font-weight: bold; }</style></head>\n<body>\n<a href=\"https://example.test\" style=\"color: blue;\">Link</a><p>Note</p>\n<ul>\n<li style=\"font-weight: bold;\">One</li>\n<li>Two</li>\n</ul>\n</body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "a",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "color: blue;",
+                            "declarations": {
+                                "color": "blue"
+                            }
+                        },
+                        {
+                            "tag": "li",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-weight: bold;",
+                            "declarations": {
+                                "font-weight": "bold"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:shorthand-and-quoted-fonts",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>body { font-family: \"Helvetica Neue\", Arial, sans-serif; margin: 0 auto; border: 1px solid #cccccc; }</style></head><body><p>Text</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>body { font-family: \"Helvetica Neue\", Arial, sans-serif; margin: 0 auto; border: 1px solid #cccccc; }</style></head>\n<body style=\"font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0 auto; border: 1px solid #cccccc;\"><p>Text</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "body",
+                            "id": null,
+                            "class": null,
+                            "raw_style": "font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0 auto; border: 1px solid #cccccc;",
+                            "declarations": {
+                                "border": "1px solid #cccccc",
+                                "font-family": "'Helvetica Neue', Arial, sans-serif",
+                                "margin": "0 auto"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:utf8-entities-comments",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>.greeting { color: #333333; }</style></head><body><!-- comment --><!--[if mso]><table><tr><td>MSO</td></tr></table><![endif]--><p class=\"greeting\">Héllo 世界 &amp; €10 &copy; 2026</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<style>.greeting { color: #333333; }</style>\n</head>\n<body>\n<!-- comment --><!--[if mso]><table><tr><td>MSO</td></tr></table><![endif]--><p class=\"greeting\" style=\"color: #333333;\">Héllo 世界 &amp; €10 © 2026</p>\n</body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": "greeting",
+                            "raw_style": "color: #333333;",
+                            "declarations": {
+                                "color": "#333333"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:empty-html",
+            "in": {
+                "entry": "message_sending",
+                "html": "",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": null,
+                "text": null,
+                "attachments": [],
+                "dom": null,
+                "throws": {
+                    "class": "ValueError",
+                    "message": "DOMDocument::loadHTML(): Argument #1 ($source) must not be empty"
+                }
+            }
+        },
+        {
+            "id": "style:no-css",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head></head><body><p>No styles here</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head></head>\n<body><p>No styles here</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [],
+                    "style_tag_count": 0,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:empty-style-tag",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style></style></head><body><p>Empty style</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style></style></head>\n<body><p>Empty style</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:html-fragment",
+            "in": {
+                "entry": "message_sending",
+                "html": "<style>.pill { color: teal; }</style><span class=\"pill\">Badge</span>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html>\n<head><style>.pill { color: teal; }</style></head>\n<body><span class=\"pill\" style=\"color: teal;\">Badge</span></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "span",
+                            "id": null,
+                            "class": "pill",
+                            "raw_style": "color: teal;",
+                            "declarations": {
+                                "color": "teal"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        },
+        {
+            "id": "style:malformed-rule-with-valid",
+            "in": {
+                "entry": "message_sending",
+                "html": "<!DOCTYPE html><html><head><style>.broken { color: ; } .ok { color: green; }</style></head><body><p class=\"ok\">OK</p></body></html>",
+                "text": null,
+                "css_files": [],
+                "linked_files": {},
+                "attachments": []
+            },
+            "out": {
+                "html": "<!doctype html>\n<html>\n<head><style>.broken { color: ; } .ok { color: green; }</style></head>\n<body><p class=\"ok\" style=\"color: green;\">OK</p></body>\n</html>",
+                "text": null,
+                "attachments": [],
+                "dom": {
+                    "styled_elements": [
+                        {
+                            "tag": "p",
+                            "id": null,
+                            "class": "ok",
+                            "raw_style": "color: green;",
+                            "declarations": {
+                                "color": "green"
+                            }
+                        }
+                    ],
+                    "style_tag_count": 1,
+                    "remaining_links": []
+                },
+                "throws": null
+            }
+        }
+    ]
+}

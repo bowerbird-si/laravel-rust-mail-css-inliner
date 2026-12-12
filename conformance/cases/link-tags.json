@@ -1,0 +1,36 @@
+{
+    "group": "link-tags",
+    "cases": [
+        {
+            "id": "link:single",
+            "linked_files": ["css/base.css"],
+            "html": "<!DOCTYPE html><html><head><link rel=\"stylesheet\" type=\"text/css\" href=\"css/base.css\"></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "link:multiple",
+            "linked_files": ["css/base.css", "css/override.css"],
+            "html": "<!DOCTYPE html><html><head><link rel=\"stylesheet\" type=\"text/css\" href=\"css/base.css\"><link rel=\"stylesheet\" type=\"text/css\" href=\"css/override.css\"></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "link:non-stylesheet-preserved",
+            "linked_files": [],
+            "html": "<!DOCTYPE html><html><head><link itemprop=\"target\" href=\"https://example.test/watch?id=abc123\"><link rel=\"icon\" href=\"https://example.test/favicon.ico\"></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "link:mixed-types",
+            "linked_files": ["css/override.css"],
+            "html": "<!DOCTYPE html><html><head><link itemprop=\"target\" href=\"https://example.test/watch?id=abc123\"><link rel=\"stylesheet\" type=\"text/css\" href=\"css/override.css\"></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "link:precedence-all-sources",
+            "css_files": ["css/base.css"],
+            "linked_files": ["css/override.css"],
+            "html": "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"css/override.css\"><style>div.pixels-10 { width: 40px; padding: 5px; }</style></head><body><div class=\"pixels-10\" style=\"color: #999999;\">text</div></body></html>"
+        },
+        {
+            "id": "link:rel-case-mismatch",
+            "linked_files": [],
+            "html": "<!DOCTYPE html><html><head><link rel=\"STYLESHEET\" href=\"css/base.css\"><link rel=\"alternate stylesheet\" href=\"css/override.css\"></head><body><div class=\"pixels-10\">text</div></body></html>"
+        }
+    ]
+}

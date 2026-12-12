@@ -1,0 +1,81 @@
+{
+    "group": "style-tags",
+    "cases": [
+        {
+            "id": "style:basic-with-media",
+            "html": "<!DOCTYPE html>\n<html>\n<head>\n<style>\n.block {\n    width: 100px;\n    height: 20px;\n}\ndiv.block ul li.small {\n    margin: 10px;\n}\n.picture-feed {\n    width: 50%;\n}\n@media (max-width: 768px) {\n    .picture-feed {\n        width: 100%;\n    }\n}\n</style>\n</head>\n<body>\n<div><img class=\"picture-feed\" src=\"photo.jpg\"></div>\n<div class=\"block\">text<ul><li>Big list</li><li class=\"small\">Small list</li></ul></div>\n</body>\n</html>"
+        },
+        {
+            "id": "style:multiple-blocks",
+            "html": "<!DOCTYPE html><html><head><style>p { color: red; font-size: 14px; }</style><style>p { color: blue; }</style></head><body><p>Hello</p></body></html>"
+        },
+        {
+            "id": "style:in-body",
+            "html": "<!DOCTYPE html><html><head></head><body><style>.notice { color: green; }</style><p class=\"notice\">Notice</p></body></html>"
+        },
+        {
+            "id": "style:specificity-selectors",
+            "html": "<!DOCTYPE html><html><head><style>p { color: black; margin: 4px; } .lead { color: navy; } #hero { color: purple; } div > p.lead { font-weight: bold; } h1 + p { padding-top: 8px; } a[data-role=\"cta\"] { background-color: orange; } h1, h2 { font-family: sans-serif; }</style></head><body><div><h1>Title</h1><p id=\"hero\" class=\"lead\">Intro</p><h2>Sub</h2><a data-role=\"cta\" href=\"https://example.test\">Go</a></div></body></html>"
+        },
+        {
+            "id": "style:cascade-same-specificity",
+            "html": "<!DOCTYPE html><html><head><style>.card { padding: 8px; color: red; padding: 12px; } .card { color: green; }</style></head><body><div class=\"card\">Card</div></body></html>"
+        },
+        {
+            "id": "style:existing-inline-precedence",
+            "html": "<!DOCTYPE html><html><head><style>p { color: red; font-size: 16px; margin: 10px; }</style></head><body><p style=\"color: blue; padding: 4px;\">Styled</p></body></html>"
+        },
+        {
+            "id": "style:existing-inline-no-semicolon",
+            "html": "<!DOCTYPE html><html><head><style>p { font-size: 16px; color: red; }</style></head><body><p style=\"color: blue\">Styled</p></body></html>"
+        },
+        {
+            "id": "style:important-overrides-specificity",
+            "html": "<!DOCTYPE html><html><head><style>p { color: red !important; } #hero { color: blue; }</style></head><body><p id=\"hero\">Important</p></body></html>"
+        },
+        {
+            "id": "style:important-vs-existing-inline",
+            "html": "<!DOCTYPE html><html><head><style>p { color: red !important; font-size: 18px; }</style></head><body><p style=\"color: blue; font-size: 12px;\">Inline</p></body></html>"
+        },
+        {
+            "id": "style:important-both-stylesheet-and-inline",
+            "html": "<!DOCTYPE html><html><head><style>p { color: red !important; }</style></head><body><p style=\"color: blue !important;\">Both</p></body></html>"
+        },
+        {
+            "id": "style:media-queries-only",
+            "html": "<!DOCTYPE html><html><head><style>@media (max-width: 600px) { .mobile { width: 100%; } } @media screen and (prefers-color-scheme: dark) { body { background-color: #000000; } }</style></head><body><div class=\"mobile\">Content</div></body></html>"
+        },
+        {
+            "id": "style:pseudo-classes-and-elements",
+            "html": "<!DOCTYPE html><html><head><style>a { color: blue; } a:hover { color: red; } a:focus { outline: none; } p::before { content: \"*\"; } li:first-child { font-weight: bold; }</style></head><body><a href=\"https://example.test\">Link</a><p>Note</p><ul><li>One</li><li>Two</li></ul></body></html>"
+        },
+        {
+            "id": "style:shorthand-and-quoted-fonts",
+            "html": "<!DOCTYPE html><html><head><style>body { font-family: \"Helvetica Neue\", Arial, sans-serif; margin: 0 auto; border: 1px solid #cccccc; }</style></head><body><p>Text</p></body></html>"
+        },
+        {
+            "id": "style:utf8-entities-comments",
+            "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>.greeting { color: #333333; }</style></head><body><!-- comment --><!--[if mso]><table><tr><td>MSO</td></tr></table><![endif]--><p class=\"greeting\">Héllo 世界 &amp; €10 &copy; 2026</p></body></html>"
+        },
+        {
+            "id": "style:empty-html",
+            "html": ""
+        },
+        {
+            "id": "style:no-css",
+            "html": "<!DOCTYPE html><html><head></head><body><p>No styles here</p></body></html>"
+        },
+        {
+            "id": "style:empty-style-tag",
+            "html": "<!DOCTYPE html><html><head><style></style></head><body><p>Empty style</p></body></html>"
+        },
+        {
+            "id": "style:html-fragment",
+            "html": "<style>.pill { color: teal; }</style><span class=\"pill\">Badge</span>"
+        },
+        {
+            "id": "style:malformed-rule-with-valid",
+            "html": "<!DOCTYPE html><html><head><style>.broken { color: ; } .ok { color: green; }</style></head><body><p class=\"ok\">OK</p></body></html>"
+        }
+    ]
+}

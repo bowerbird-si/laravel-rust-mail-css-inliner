@@ -1,0 +1,35 @@
+{
+    "group": "css-files",
+    "cases": [
+        {
+            "id": "files:single",
+            "css_files": ["css/base.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "files:multiple-order",
+            "css_files": ["css/base.css", "css/override.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "files:multiple-reversed",
+            "css_files": ["css/override.css", "css/base.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "files:combined-with-style-tag",
+            "css_files": ["css/base.css"],
+            "html": "<!DOCTYPE html><html><head><style>div.pixels-10 { width: 50px; height: 30px; }</style></head><body><div class=\"pixels-10\">text</div></body></html>"
+        },
+        {
+            "id": "files:combined-with-inline-style",
+            "css_files": ["css/base.css", "css/theme.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><div class=\"pixels-10 banner\" style=\"width: 99px;\">text</div></body></html>"
+        },
+        {
+            "id": "files:no-matching-selectors",
+            "css_files": ["css/base.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><p>Unmatched</p></body></html>"
+        }
+    ]
+}

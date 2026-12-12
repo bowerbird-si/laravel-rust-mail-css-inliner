@@ -1,0 +1,27 @@
+[package]
+name = "laravel-rust-mail-css-inliner-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-mail-css-inliner-core = { path = "../crates/laravel-rust-mail-css-inliner-core" }
+tempfile = "3"
+
+[[bin]]
+name = "inline_html"
+path = "fuzz_targets/inline_html.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "link_href"
+path = "fuzz_targets/link_href.rs"
+test = false
+doc = false
+bench = false

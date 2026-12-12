@@ -1,0 +1,81 @@
+{
+    "group": "mail-messages",
+    "cases": [
+        {
+            "id": "mail:html-only",
+            "entry": "symfony_event",
+            "html": "<!DOCTYPE html><html><head><style>h1 { color: #123456; }</style></head><body><h1>Welcome</h1></body></html>"
+        },
+        {
+            "id": "mail:html-with-configured-css",
+            "entry": "symfony_event",
+            "css_files": ["css/base.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><div class=\"pixels-10\">Box</div></body></html>"
+        },
+        {
+            "id": "mail:html-with-link",
+            "entry": "symfony_event",
+            "linked_files": ["css/theme.css"],
+            "html": "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"css/theme.css\"></head><body><h1>Headline</h1></body></html>"
+        },
+        {
+            "id": "mail:html-with-attachment",
+            "entry": "symfony_event",
+            "html": "<!DOCTYPE html><html><head><style>p { color: #333333; }</style></head><body><p>See attached.</p></body></html>",
+            "attachments": [
+                {
+                    "filename": "receipt.txt",
+                    "content_type": "text/plain",
+                    "body": "Receipt #1001"
+                }
+            ]
+        },
+        {
+            "id": "mail:multipart-alternative",
+            "entry": "symfony_event",
+            "html": "<!DOCTYPE html><html><head><style>p { color: #444444; }</style></head><body><p>Hello world</p></body></html>",
+            "text": "Hello world\n\"Quoted\"\nSingle'Quote"
+        },
+        {
+            "id": "mail:multipart-alternative-with-attachment",
+            "entry": "symfony_event",
+            "html": "<!DOCTYPE html><html><head><style>p { color: #444444; }</style></head><body><p>Hello world</p></body></html>",
+            "text": "Hello world",
+            "attachments": [
+                {
+                    "filename": "summary.txt",
+                    "content_type": "text/plain",
+                    "body": "Summary body"
+                }
+            ]
+        },
+        {
+            "id": "mail:plain-text-only",
+            "entry": "symfony_event",
+            "text": "Plain text only email.\nLine two."
+        },
+        {
+            "id": "mail:plain-text-with-attachment",
+            "entry": "symfony_event",
+            "text": "Plain text with attachment.",
+            "attachments": [
+                {
+                    "filename": "note.txt",
+                    "content_type": "text/plain",
+                    "body": "Attached note"
+                }
+            ]
+        },
+        {
+            "id": "mail:empty-body",
+            "entry": "message_sending"
+        },
+        {
+            "id": "mail:laravel-message-sending",
+            "entry": "message_sending",
+            "css_files": ["css/theme.css"],
+            "html": "<!DOCTYPE html><html><head></head><body><div class=\"banner\">Banner</div></body></html>",
+            "text": "Banner plain text"
+        }
+    ]
+}
