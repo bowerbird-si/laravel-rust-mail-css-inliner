@@ -352,11 +352,55 @@ fn rejects_css_property_name_attribute_injection_across_all_sources() {
         .expect_err("unsafe configured CSS must fail at build");
     assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
 
-    // 6. Benign quoted values (font families) still succeed and introduce no extra attributes.
+    // 6. Descendant <style> inside an ancestor marked data-css-inline="ignore" must still be validated.
+    let descendant_attack = r#"<!DOCTYPE html><html><body><div data-css-inline="ignore"><style>p { \22\20 onclick\3d 1\22 : 1; }</style></div><p>Hi</p></body></html>"#;
+    let err = inliner
+        .inline(descendant_attack)
+        .expect_err("descendant <style> inside ignored ancestor must fail closed");
+    assert!(matches!(err, Error::UnsafeCssPropertyName), "got {err:?}");
+
+    // 7. Benign quoted values (font families) still succeed and introduce no extra attributes.
     let benign = r#"<!DOCTYPE html><html><head><style>p { font-family: "Helvetica Neue", Arial; }</style></head><body><p>Safe</p></body></html>"#;
     let out = inliner.inline(benign).expect("benign quoted value succeeds");
     assert!(out.contains("Helvetica Neue"));
     assert!(!out.contains("onclick"));
+}
+
+#[test]
+fn prescan_handles_html5_comment_endings_and_empty_css_at_boundary() {
+    let mut wide_tag = String::from("<div");
+    for i in 0..30 {
+        wide_tag.push_str(&format!(" a{i}=\"1\""));
+    }
+    wide_tag.push_str("></div>");
+
+    let inliner = CssInliner::builder()
+        .max_attributes_per_tag(10)
+        .build()
+        .expect("build");
+
+    for prefix in ["<!-->", "<!--->", "<!-- comment --!>"] {
+        let html = format!("{prefix}{wide_tag}");
+        let err = inliner
+            .inline(&html)
+            .expect_err("HTML5 comment ending must not blind attribute limit");
+        assert!(
+            matches!(err, Error::TooManyTagAttributes { limit: 10, .. }),
+            "prefix `{prefix}` expected TooManyTagAttributes, got {err:?}"
+        );
+    }
+
+    // Empty CSS chunks at exact `max_css_bytes` boundary must not fail on phantom separator bytes.
+    let exact = CssInliner::builder()
+        .max_css_bytes(10)
+        .css("p{color:a}")
+        .css("")
+        .build()
+        .expect("empty second chunk fits at exact 10-byte boundary");
+    let out = exact
+        .inline_with_css("<p>x</p>", "")
+        .expect("empty extra css fits at exact 10-byte boundary");
+    assert!(out.contains("color: a"));
 }
 
 #[test]
@@ -478,6 +522,8 @@ fn enforces_exact_css_byte_boundary_including_separators() {
 #[test]
 fn fifo_paths_fail_immediately_without_blocking() {
     use std::process::Command;
+    use std::sync::mpsc;
+    use std::time::Duration;
 
     let dir = tempfile::tempdir().expect("tempdir");
     let fifo = dir.path().join("pipe.css");
@@ -487,27 +533,37 @@ fn fifo_paths_fail_immediately_without_blocking() {
         .expect("mkfifo must be available on Unix");
     assert!(status.success(), "mkfifo failed");
 
-    // 1. Configured css_file pointing to a FIFO must fail immediately without hanging.
-    let err = CssInliner::builder()
-        .css_file(&fifo)
-        .build()
-        .expect_err("FIFO configured CSS file must be rejected");
-    assert!(
-        matches!(err, Error::InvalidConfigPath { .. }),
-        "expected InvalidConfigPath for FIFO css_file, got {err:?}"
-    );
+    let dir_path = dir.path().to_path_buf();
+    let fifo_path = fifo.clone();
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        // 1. Configured css_file pointing to a FIFO must fail immediately without hanging.
+        let cfg_err = CssInliner::builder()
+            .css_file(&fifo_path)
+            .build()
+            .expect_err("FIFO configured CSS file must be rejected");
+        assert!(
+            matches!(cfg_err, Error::InvalidConfigPath { .. }),
+            "expected InvalidConfigPath for FIFO css_file, got {cfg_err:?}"
+        );
 
-    // 2. Linked <link rel="stylesheet" href="pipe.css"> inside allowed dir must fail without hanging.
-    let inliner = CssInliner::builder()
-        .allowed_link_dir(dir.path())
-        .build()
-        .expect("build");
-    let html = r#"<html><head><link rel="stylesheet" href="pipe.css"></head><body><p>Hi</p></body></html>"#;
-    let err = inliner
-        .inline(html)
-        .expect_err("FIFO linked stylesheet must be rejected");
-    assert!(
-        matches!(err, Error::DisallowedStylesheetPath { .. }),
-        "expected DisallowedStylesheetPath for FIFO link, got {err:?}"
-    );
+        // 2. Linked <link rel="stylesheet" href="pipe.css"> inside allowed dir must fail without hanging.
+        let inliner = CssInliner::builder()
+            .allowed_link_dir(&dir_path)
+            .build()
+            .expect("build");
+        let html =
+            r#"<html><head><link rel="stylesheet" href="pipe.css"></head><body><p>Hi</p></body></html>"#;
+        let link_err = inliner
+            .inline(html)
+            .expect_err("FIFO linked stylesheet must be rejected");
+        assert!(
+            matches!(link_err, Error::DisallowedStylesheetPath { .. }),
+            "expected DisallowedStylesheetPath for FIFO link, got {link_err:?}"
+        );
+        let _ = tx.send(());
+    });
+
+    rx.recv_timeout(Duration::from_secs(2))
+        .expect("FIFO opens must fail promptly without blocking");
 }

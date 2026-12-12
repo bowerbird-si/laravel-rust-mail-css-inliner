@@ -193,6 +193,97 @@ fn assert_html_dom_matches(id: &str, actual_html: &str, expected: &DomSummary) {
     );
 }
 
+/// Structured RFC 2046 MIME part tree for asserting exact multipart nesting, content types,
+/// content IDs, and part payloads.
+#[derive(Debug)]
+struct MimeNode {
+    media_type: String,
+    content_id: Option<String>,
+    body: String,
+    parts: Vec<MimeNode>,
+}
+
+fn parse_mime_tree(raw: &str) -> MimeNode {
+    let normalized = raw.replace("\r\n", "\n");
+    let (header_block, body) = normalized.split_once("\n\n").unwrap_or((normalized.as_str(), ""));
+
+    // Unfold RFC 5322 folded headers.
+    let mut headers: Vec<(String, String)> = Vec::new();
+    for line in header_block.lines() {
+        if (line.starts_with(' ') || line.starts_with('\t')) && !headers.is_empty() {
+            if let Some(last) = headers.last_mut() {
+                last.1.push(' ');
+                last.1.push_str(line.trim());
+            }
+        } else if let Some((name, value)) = line.split_once(':') {
+            headers.push((name.trim().to_ascii_lowercase(), value.trim().to_owned()));
+        }
+    }
+
+    let content_type_raw = headers
+        .iter()
+        .find(|(k, _)| k == "content-type")
+        .map(|(_, v)| v.as_str())
+        .unwrap_or("text/plain");
+    let media_type = content_type_raw
+        .split(';')
+        .next()
+        .unwrap_or("text/plain")
+        .trim()
+        .to_ascii_lowercase();
+    let content_id = headers
+        .iter()
+        .find(|(k, _)| k == "content-id")
+        .map(|(_, v)| v.trim().to_owned());
+
+    let mut parts = Vec::new();
+    if media_type.starts_with("multipart/")
+        && let Some(boundary) = extract_mime_boundary(content_type_raw)
+    {
+        let delimiter = format!("--{boundary}");
+        let end_delimiter = format!("--{boundary}--");
+        let mut current: Option<String> = None;
+        for line in body.lines() {
+            if line == end_delimiter {
+                if let Some(part_raw) = current.take() {
+                    parts.push(parse_mime_tree(part_raw.trim_start_matches('\n')));
+                }
+                break;
+            }
+            if line == delimiter {
+                if let Some(part_raw) = current.take() {
+                    parts.push(parse_mime_tree(part_raw.trim_start_matches('\n')));
+                }
+                current = Some(String::new());
+                continue;
+            }
+            if let Some(buf) = current.as_mut() {
+                buf.push_str(line);
+                buf.push('\n');
+            }
+        }
+    }
+
+    MimeNode {
+        media_type,
+        content_id,
+        body: body.trim().to_owned(),
+        parts,
+    }
+}
+
+fn extract_mime_boundary(content_type: &str) -> Option<String> {
+    for param in content_type.split(';').skip(1) {
+        let trimmed = param.trim();
+        if let Some((k, v)) = trimmed.split_once('=')
+            && k.trim().eq_ignore_ascii_case("boundary")
+        {
+            return Some(v.trim().trim_matches('"').to_owned());
+        }
+    }
+    None
+}
+
 fn load_mail_cases() -> Vec<FixtureCase> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/mail-messages.json");
     let raw = fs::read_to_string(&path).expect("read mail-messages.json");
@@ -352,9 +443,12 @@ async fn mail_plain_text_only_remains_unmodified() {
                     case.input.attachments[0].content_type
                 );
                 let mime = sent[0].to_mime().await.expect("serialize mime");
-                let mime_text = String::from_utf8_lossy(&mime);
-                assert!(mime_text.contains("multipart/mixed"));
-                assert!(mime_text.contains(&case.out.attachments[0].body));
+                let tree = parse_mime_tree(&String::from_utf8_lossy(&mime));
+                assert_eq!(tree.media_type, "multipart/mixed");
+                assert_eq!(tree.parts.len(), 2);
+                assert_eq!(tree.parts[0].media_type, "text/plain");
+                assert_eq!(tree.parts[1].media_type, case.input.attachments[0].content_type);
+                assert!(tree.parts[1].body.contains(&case.out.attachments[0].body));
             }
         })
         .await;
@@ -394,15 +488,17 @@ async fn mail_multipart_alternative_inlines_html_and_keeps_text() {
             );
 
             let mime = sent[0].to_mime().await.expect("serialize mime");
-            let mime_text = String::from_utf8_lossy(&mime);
-            assert!(
-                mime_text.contains("multipart/alternative"),
-                "case `{id}` expected multipart/alternative MIME structure"
-            );
-            assert!(mime_text.contains("text/plain"));
-            assert!(mime_text.contains("text/html"));
-
-            if !case.out.attachments.is_empty() {
+            let tree = parse_mime_tree(&String::from_utf8_lossy(&mime));
+            if case.out.attachments.is_empty() {
+                assert_eq!(tree.media_type, "multipart/alternative", "case `{id}` root");
+                assert_eq!(tree.parts.len(), 2, "case `{id}` alternative child count");
+                let child_types: Vec<&str> = tree.parts.iter().map(|p| p.media_type.as_str()).collect();
+                assert!(
+                    child_types.contains(&"text/plain"),
+                    "case `{id}`: {child_types:?}"
+                );
+                assert!(child_types.contains(&"text/html"), "case `{id}`: {child_types:?}");
+            } else {
                 assert_eq!(
                     sent[0].attachments()[0].file_name(),
                     case.out.attachments[0].filename
@@ -411,13 +507,26 @@ async fn mail_multipart_alternative_inlines_html_and_keeps_text() {
                     sent[0].attachments()[0].mime_type(),
                     case.input.attachments[0].content_type
                 );
-                assert!(
-                    mime_text.contains("multipart/mixed"),
-                    "case `{id}` expected multipart/mixed for attachment"
+                assert_eq!(tree.media_type, "multipart/mixed", "case `{id}` root");
+                assert_eq!(tree.parts.len(), 2, "case `{id}` mixed child count");
+                assert_eq!(
+                    tree.parts[0].media_type, "multipart/alternative",
+                    "case `{id}` first child must be multipart/alternative"
+                );
+                let alt_types: Vec<&str> = tree.parts[0]
+                    .parts
+                    .iter()
+                    .map(|p| p.media_type.as_str())
+                    .collect();
+                assert!(alt_types.contains(&"text/plain"), "case `{id}`: {alt_types:?}");
+                assert!(alt_types.contains(&"text/html"), "case `{id}`: {alt_types:?}");
+                assert_eq!(
+                    tree.parts[1].media_type, case.input.attachments[0].content_type,
+                    "case `{id}` attachment part media type"
                 );
                 assert!(
-                    mime_text.contains(&case.out.attachments[0].body),
-                    "case `{id}` attachment payload missing from MIME"
+                    tree.parts[1].body.contains(&case.out.attachments[0].body),
+                    "case `{id}` attachment payload missing from MIME attachment part"
                 );
             }
         })
@@ -459,22 +568,27 @@ async fn mail_attachments_and_inline_images_are_preserved() {
         assert_eq!(attachments[1].mime_type(), "image/png");
         assert_eq!(attachments[1].content_id(), Some("logo"));
 
-        // Verify MIME structure, Content-Type, Content-ID, and both payloads.
+        // Parse the MIME tree and verify exact nesting, Content-Type, Content-ID, and payloads
+        // on their respective parts.
         let mime = sent[0].to_mime().await.expect("serialize mime");
-        let mime_text = String::from_utf8_lossy(&mime);
-        assert!(mime_text.contains("multipart/mixed"));
-        assert!(mime_text.contains("multipart/related"));
-        assert!(mime_text.contains("image/png"));
-        assert!(mime_text.contains("Content-ID: <logo>"));
-        // Base64("PNGDATA") == "UE5HREFUQQ=="
-        assert!(
-            mime_text.contains("UE5HREFUQQ=="),
-            "embedded inline image payload missing from MIME output"
-        );
-        assert!(
-            mime_text.contains(&case.out.attachments[0].body),
-            "attachment payload missing from MIME output"
-        );
+        let tree = parse_mime_tree(&String::from_utf8_lossy(&mime));
+        assert_eq!(tree.media_type, "multipart/mixed");
+        assert_eq!(tree.parts.len(), 2);
+
+        let related = &tree.parts[0];
+        assert_eq!(related.media_type, "multipart/related");
+        assert_eq!(related.parts.len(), 2);
+        assert_eq!(related.parts[0].media_type, "text/html");
+
+        let inline_img = &related.parts[1];
+        assert_eq!(inline_img.media_type, "image/png");
+        assert_eq!(inline_img.content_id.as_deref(), Some("<logo>"));
+        // Base64("PNGDATA") == "UE5HREFUQQ==" on the exact inline image part.
+        assert_eq!(inline_img.body.replace('\n', ""), "UE5HREFUQQ==");
+
+        let attachment_part = &tree.parts[1];
+        assert_eq!(attachment_part.media_type, case.input.attachments[0].content_type);
+        assert!(attachment_part.body.contains(&case.out.attachments[0].body));
     })
     .await;
 }

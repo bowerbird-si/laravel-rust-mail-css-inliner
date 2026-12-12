@@ -31,14 +31,16 @@ pub(crate) struct StylesheetLink {
 /// parser that `css-inline` uses.
 #[derive(Debug)]
 pub(crate) struct HtmlInspection {
+    /// Total element count in the parsed DOM.
+    pub(crate) element_count: usize,
     /// Active HTML `<link rel="stylesheet">` tags in document order.
     pub(crate) stylesheet_links: Vec<StylesheetLink>,
-    /// Active HTML and SVG `<style>` block contents in document order.
+    /// All HTML and SVG `<style>` block contents in document order (validated unconditionally).
     pub(crate) style_blocks: Vec<String>,
-    /// Existing `style="..."` attribute values on active elements.
+    /// All existing `style="..."` attribute values on elements (validated unconditionally).
     pub(crate) inline_styles: Vec<String>,
-    /// Per-element `(tag_name, attribute_names)` for post-inlining attribute-injection verification
-    /// (excluding `<link rel="stylesheet">` and `<style>` nodes which may be removed).
+    /// Per-element `(tag_name, attribute_names)` for post-inlining attribute-injection verification,
+    /// including retained `<style>` and `<link>` elements.
     pub(crate) element_signatures: Vec<(String, BTreeSet<String>)>,
 }
 
@@ -61,10 +63,15 @@ pub(crate) fn prescan_html_syntax(
             i += 1;
             continue;
         }
-        // HTML comment `<!-- ... -->`
+        // HTML5 comment: closes on `<!-->`, `<!--->`, `-->`, or `--!>`.
         if bytes[i..].starts_with(b"<!--") {
-            if let Some(end) = find_subslice(&bytes[i + 4..], b"-->") {
-                i = i + 4 + end + 3;
+            let body = &bytes[i + 4..];
+            if body.starts_with(b">") {
+                i += 5;
+            } else if body.starts_with(b"->") {
+                i += 6;
+            } else if let Some(end_offset) = find_html5_comment_end(body) {
+                i = i + 4 + end_offset;
             } else {
                 break;
             }
@@ -155,8 +162,21 @@ pub(crate) fn prescan_html_syntax(
     Ok(())
 }
 
-fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack.windows(needle.len()).position(|w| w == needle)
+/// Finds the byte offset right after the earliest HTML5 comment closing sequence (`-->` or `--!>`).
+fn find_html5_comment_end(body: &[u8]) -> Option<usize> {
+    let mut k = 0;
+    while k + 2 < body.len() {
+        if body[k] == b'-' && body[k + 1] == b'-' {
+            if body[k + 2] == b'>' {
+                return Some(k + 3);
+            }
+            if k + 3 < body.len() && body[k + 2] == b'!' && body[k + 3] == b'>' {
+                return Some(k + 4);
+            }
+        }
+        k += 1;
+    }
+    None
 }
 
 fn is_rawtext_tag(tag: &[u8]) -> bool {
@@ -473,11 +493,12 @@ pub(crate) fn inspect_html(html: &str, options: &InlinerOptions) -> Result<HtmlI
     let mut element_signatures = Vec::new();
     let mut element_count = 0usize;
 
-    // Iterative pre-order traversal: `(node_id, depth, ancestor_ignored)`.
-    let mut stack: Vec<(usize, usize, bool)> = vec![(0, 0, false)];
-    while let Some((node_id, depth, ancestor_ignored)) = stack.pop() {
+    // Iterative pre-order traversal: `(node_id, depth)`.
+    // `css-inline` checks `data-css-inline="ignore"` element-locally (not inherited), and we
+    // validate every `<style>` block and inline `style="..."` attribute unconditionally.
+    let mut stack: Vec<(usize, usize)> = vec![(0, 0)];
+    while let Some((node_id, depth)) = stack.pop() {
         let node = &nodes[node_id];
-        let mut child_ignored = ancestor_ignored;
 
         if let NodeKind::Element {
             attrs,
@@ -504,15 +525,11 @@ pub(crate) fn inspect_html(html: &str, options: &InlinerOptions) -> Result<HtmlI
                 });
             }
 
-            let is_ignored = ancestor_ignored || *ignored_by_css_inline;
-            child_ignored = is_ignored;
-
             let expanded = node.name.expanded();
             let is_style_el =
                 expanded == expanded_name!(html "style") || expanded == expanded_name!(svg "style");
             let is_html_link = expanded == expanded_name!(html "link");
 
-            let mut is_stylesheet_link = false;
             if is_html_link {
                 let mut rel_stylesheet = false;
                 let mut href: Option<String> = None;
@@ -523,15 +540,12 @@ pub(crate) fn inspect_html(html: &str, options: &InlinerOptions) -> Result<HtmlI
                         href = Some(v.clone());
                     }
                 }
-                if rel_stylesheet {
-                    is_stylesheet_link = true;
-                    if !is_ignored {
-                        stylesheet_links.push(StylesheetLink { href });
-                    }
+                if rel_stylesheet && !*ignored_by_css_inline {
+                    stylesheet_links.push(StylesheetLink { href });
                 }
             }
 
-            if is_style_el && !is_ignored {
+            if is_style_el {
                 let mut css_text = String::new();
                 for &child_id in &node.children {
                     if let NodeKind::Text(text) = &nodes[child_id].kind {
@@ -543,30 +557,27 @@ pub(crate) fn inspect_html(html: &str, options: &InlinerOptions) -> Result<HtmlI
                 }
             }
 
-            if !is_ignored {
-                for (k, v) in attrs {
-                    if k == "style" && !v.trim().is_empty() {
-                        inline_styles.push(v.clone());
-                    }
+            for (k, v) in attrs {
+                if k == "style" && !v.trim().is_empty() {
+                    inline_styles.push(v.clone());
                 }
             }
 
-            if !is_style_el && !is_stylesheet_link {
-                let mut attr_names = BTreeSet::new();
-                for (k, _) in attrs {
-                    attr_names.insert(k.clone());
-                }
-                element_signatures.push((node.name.local.to_string(), attr_names));
+            let mut attr_names = BTreeSet::new();
+            for (k, _) in attrs {
+                attr_names.insert(k.clone());
             }
+            element_signatures.push((node.name.local.to_string(), attr_names));
         }
 
         // Push children in reverse order so pop() visits them in exact document order.
         for &child_id in node.children.iter().rev() {
-            stack.push((child_id, depth.saturating_add(1), child_ignored));
+            stack.push((child_id, depth.saturating_add(1)));
         }
     }
 
     Ok(HtmlInspection {
+        element_count,
         stylesheet_links,
         style_blocks,
         inline_styles,
@@ -574,8 +585,9 @@ pub(crate) fn inspect_html(html: &str, options: &InlinerOptions) -> Result<HtmlI
     })
 }
 
-/// Post-inlining verification: reparses the serialized HTML and verifies that inlining never
-/// introduced any HTML attribute other than `style` on any element.
+/// Post-inlining verification: reparses the serialized HTML and verifies that EVERY retained
+/// element (including retained `<style>` and `<link>` elements) corresponds to an input element
+/// in document order and gained no HTML attribute other than `style`.
 pub(crate) fn verify_inlined_output(
     output_html: &str,
     input_signatures: &[(String, BTreeSet<String>)],
@@ -587,31 +599,32 @@ pub(crate) fn verify_inlined_output(
     while let Some(node_id) = stack.pop() {
         let node = &nodes[node_id];
         if let NodeKind::Element { attrs, .. } = &node.kind {
-            let expanded = node.name.expanded();
-            let is_style_el =
-                expanded == expanded_name!(html "style") || expanded == expanded_name!(svg "style");
-            let is_stylesheet_link = expanded == expanded_name!(html "link")
-                && attrs.iter().any(|(k, v)| k == "rel" && v == "stylesheet");
-            if !is_style_el && !is_stylesheet_link {
-                let mut attr_names = BTreeSet::new();
-                for (k, _) in attrs {
-                    attr_names.insert(k.clone());
-                }
-                output_signatures.push((node.name.local.to_string(), attr_names));
+            let mut attr_names = BTreeSet::new();
+            for (k, _) in attrs {
+                attr_names.insert(k.clone());
             }
+            output_signatures.push((node.name.local.to_string(), attr_names));
         }
         for &child_id in node.children.iter().rev() {
             stack.push(child_id);
         }
     }
 
-    if output_signatures.len() != input_signatures.len() {
-        return Err(Error::Inline {
-            message: "CSS inlining altered HTML element structure unexpectedly".to_owned(),
-        });
-    }
-
-    for ((out_tag, out_attrs), (in_tag, in_attrs)) in output_signatures.iter().zip(input_signatures.iter()) {
+    // Match each output element to the next corresponding input element (allowing stripped
+    // `<style>` and `<link>` elements to be skipped in `input_signatures`).
+    let mut in_idx = 0usize;
+    for (out_tag, out_attrs) in &output_signatures {
+        while in_idx < input_signatures.len()
+            && input_signatures[in_idx].0 != *out_tag
+            && matches!(input_signatures[in_idx].0.as_str(), "style" | "link")
+        {
+            in_idx += 1;
+        }
+        let Some((in_tag, in_attrs)) = input_signatures.get(in_idx) else {
+            return Err(Error::Inline {
+                message: "CSS inlining altered HTML element structure unexpectedly".to_owned(),
+            });
+        };
         if out_tag != in_tag {
             return Err(Error::Inline {
                 message: "CSS inlining altered HTML element tag unexpectedly".to_owned(),
@@ -623,6 +636,16 @@ pub(crate) fn verify_inlined_output(
                     message: "CSS inlining introduced an unexpected HTML attribute".to_owned(),
                 });
             }
+        }
+        in_idx += 1;
+    }
+
+    // Any remaining unconsumed input elements may only be stripped `<style>` or `<link>` elements.
+    for (leftover_tag, _) in &input_signatures[in_idx..] {
+        if !matches!(leftover_tag.as_str(), "style" | "link") {
+            return Err(Error::Inline {
+                message: "CSS inlining altered HTML element structure unexpectedly".to_owned(),
+            });
         }
     }
 

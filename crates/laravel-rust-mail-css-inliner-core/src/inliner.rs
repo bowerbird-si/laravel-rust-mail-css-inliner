@@ -287,15 +287,10 @@ impl CssInliner {
             LinkPolicy::Reject => {
                 for link in &inspected.stylesheet_links {
                     let href = link.href.as_deref().unwrap_or("");
-                    let sep = usize::from(!combined_extra.is_empty());
-                    let used_with_sep = combined_extra.len().saturating_add(sep);
-                    if used_with_sep > options.max_css_bytes {
-                        return Err(Error::CssTooLarge {
-                            actual: used_with_sep,
-                            limit: options.max_css_bytes,
-                        });
-                    }
-                    let css = self.load_link_stylesheet(href, used_with_sep)?;
+                    // Read up to the remaining byte budget without prematurely rejecting an empty
+                    // stylesheet at the exact boundary; `append_bounded_css` charges the separator
+                    // newline only when `css` is non-empty.
+                    let css = self.load_link_stylesheet(href, combined_extra.len())?;
                     append_bounded_css(&mut combined_extra, &css, options.max_css_bytes)?;
                 }
                 options.keep_link_tags
@@ -314,6 +309,16 @@ impl CssInliner {
         validate_css_stylesheet(&combined_extra, &mut css_budget)?;
         for inline_style in &inspected.inline_styles {
             validate_inline_style(inline_style, &mut css_budget)?;
+        }
+
+        // Bound combined matching work (elements * declarations) before css-inline allocates
+        // per-element declaration maps.
+        const MAX_ELEMENT_DECLARATION_WORK: usize = 2_000_000;
+        let work = inspected.element_count.saturating_mul(css_budget.declarations);
+        if work > MAX_ELEMENT_DECLARATION_WORK {
+            return Err(Error::OutputTooLarge {
+                limit: options.max_output_bytes,
+            });
         }
 
         let extra_opt = if combined_extra.is_empty() {
@@ -627,16 +632,8 @@ impl CssInlinerBuilder {
         let mut configured_css = String::new();
 
         for source in self.sources {
-            let sep = usize::from(!configured_css.is_empty());
-            let used_with_sep = configured_css.len().saturating_add(sep);
-            if used_with_sep > max_css {
-                return Err(Error::CssTooLarge {
-                    actual: used_with_sep,
-                    limit: max_css,
-                });
-            }
             let chunk = match source {
-                CssSource::File(path) => read_configured_css_file(&path, used_with_sep, max_css)?,
+                CssSource::File(path) => read_configured_css_file(&path, configured_css.len(), max_css)?,
                 CssSource::Raw(css) => css,
             };
             append_bounded_css(&mut configured_css, &chunk, max_css)?;

@@ -104,7 +104,7 @@ and [Security](docs/security.md).
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-54 tests · 41 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+55 tests · 41 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

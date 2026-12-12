@@ -122,6 +122,6 @@ Every `diverged` row in [`parity.toml`](../parity.toml) is listed here with what
 
 ## Migration traps
 
-- **Transport options (`Message::with`):** `MailCssInliner::inline_message` and `Inlined<M>` reconstruct a `Message` from a rendered `laravel::mail::Email`. Because `Email` does not expose arbitrary transport options in `laravel-rust` 0.3, attach `.with(...)` (such as Resend templates or topics) after calling `inline_message`, or inline HTML directly via `inline_html` / `inline_view` before building the `Message`.
+- **Transport options (`Message::with`) on HTML messages:** Plain-text-only and empty-body messages pass through `MailCssInliner::inline_message` and `Inlined<M>` unchanged, preserving any transport options attached via `Message::with(...)`. For HTML messages, `inline_message` rebuilds a `Message` from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.3; attach `.with(...)` after calling `inline_message`, or inline HTML directly via `inline_html` / `inline_view` before building the `Message`.
 - **Fake assertions:** When sending `OrderShipped.inlined()`, query `mail_fake.sent::<Inlined<OrderShipped>>()` rather than `mail_fake.sent::<OrderShipped>()`, and read your struct through `sent.mailable().inner()`.
 - **CSS precedence:** As in PHP, `<style>` blocks apply first, then configured `css_files` in order, then `<link rel="stylesheet">` files in document order, then existing inline `style` attributes.
