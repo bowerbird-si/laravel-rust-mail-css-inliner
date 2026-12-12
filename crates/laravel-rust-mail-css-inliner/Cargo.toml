@@ -4,7 +4,7 @@ description = "Rust port of fedeisas/laravel-mail-css-inliner: inline CSS from s
 documentation = "https://docs.rs/laravel-rust-mail-css-inliner"
 readme = "README.md"
 keywords = ["laravel", "email", "css", "inliner", "fedeisas"]
-categories = ["web-programming"]
+categories = ["web-programming", "email"]
 include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
@@ -15,6 +15,15 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust = { workspace = true }
+laravel-rust-mail-css-inliner-core = { path = "../laravel-rust-mail-css-inliner-core", version = "0.1.0" }
+thiserror = "2"
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

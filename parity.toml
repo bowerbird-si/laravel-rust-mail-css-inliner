@@ -31,7 +31,7 @@ count = 41
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-12
 
 # ---------------------------------------------------------------------------
@@ -311,32 +311,59 @@ tests = [
 [[ability]]
 id = "mail.html_body"
 upstream = "CssInlinerPlugin::handleSymfonyEmail (HTML body)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/mail_conformance.rs::mail_html_body_matches_php_fixtures",
+  "conformance/fixtures/mail-messages.json#mail:html-only",
+  "conformance/fixtures/mail-messages.json#mail:html-with-configured-css",
+  "conformance/fixtures/mail-messages.json#mail:html-with-link",
+  "conformance/fixtures/mail-messages.json#mail:laravel-message-sending",
+]
 
 [[ability]]
 id = "mail.plain_text_unmodified"
 upstream = "CssInlinerPlugin::processPart (text/plain unmodified)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/mail_conformance.rs::mail_plain_text_only_remains_unmodified",
+  "conformance/fixtures/mail-messages.json#mail:plain-text-only",
+  "conformance/fixtures/mail-messages.json#mail:plain-text-with-attachment",
+]
 
 [[ability]]
 id = "mail.multipart_alternative"
 upstream = "CssInlinerPlugin::processPart (AlternativePart HTML + plain text)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/mail_conformance.rs::mail_multipart_alternative_inlines_html_and_keeps_text",
+  "conformance/fixtures/mail-messages.json#mail:multipart-alternative",
+  "conformance/fixtures/mail-messages.json#mail:multipart-alternative-with-attachment",
+]
 
 [[ability]]
 id = "mail.attachments_preserved"
 upstream = "CssInlinerPlugin::processPart (MixedPart attachments and inline images preserved)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/mail_conformance.rs::mail_attachments_and_inline_images_are_preserved",
+  "conformance/fixtures/mail-messages.json#mail:html-with-attachment",
+  "conformance/fixtures/mail-messages.json#mail:multipart-alternative-with-attachment",
+  "conformance/fixtures/mail-messages.json#mail:plain-text-with-attachment",
+]
 
 [[ability]]
 id = "mail.empty_body"
 upstream = "CssInlinerPlugin::handleSymfonyEmail (null body no-op)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/mail_conformance.rs::mail_empty_body_passes_through_without_inlining",
+  "conformance/fixtures/mail-messages.json#mail:empty-body",
+]
 
 [[ability]]
 id = "mail.charset_preserved"
@@ -352,14 +379,24 @@ reason = "Laravel for Rust represents rendered email HTML and plain-text bodies 
 [[ability]]
 id = "laravel.config.css_files"
 upstream = "config('css-inliner.css-files') (default [])"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/provider.rs::service_provider_boots_with_default_empty_css_files",
+  "crates/laravel-rust-mail-css-inliner/tests/provider.rs::config_loads_css_files_from_env_and_code",
+  "crates/laravel-rust-mail-css-inliner/tests/provider.rs::boot_fails_when_configured_css_file_is_missing",
+]
 
 [[ability]]
 id = "laravel.service_provider"
 upstream = "LaravelMailCssInlinerServiceProvider::register"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-mail-css-inliner/tests/provider.rs::service_provider_boots_with_default_empty_css_files",
+  "crates/laravel-rust-mail-css-inliner/tests/provider.rs::config_loads_css_files_from_env_and_code",
+  "crates/laravel-rust-mail-css-inliner/tests/provider.rs::queued_mail_is_inlined_before_queueing",
+]
 
 [[ability]]
 id = "laravel.config_publish"
