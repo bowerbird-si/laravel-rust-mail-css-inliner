@@ -1,21 +1,19 @@
 # laravel-rust-mail-css-inliner
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-mail-css-inliner/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2041%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-mail-css-inliner/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-mail-css-inliner?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-mail-css-inliner) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-mail-css-inliner?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-mail-css-inliner) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2041%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Rust port of [`fedeisas/laravel-mail-css-inliner`](https://github.com/fedeisas/laravel-mail-css-inliner): inline CSS from style blocks and stylesheets into HTML emails for Laravel for Rust.
 
-It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
-that PHP itself generates.
-
-**Status:** in development, not released yet.
+It produces the same inlined styles as the PHP package on Laravel for Rust, and is tested against
+fixtures that PHP itself generates.
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner = { git = "https://github.com/bowerbird-si/laravel-rust-mail-css-inliner" }
+laravel-rust-mail-css-inliner = "0.1"
 ```
 
 ```rust
