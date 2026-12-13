@@ -1894,7 +1894,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-mail-css-inliner"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "html5ever",
  "laravel-rust",
@@ -1908,7 +1908,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-mail-css-inliner-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cap-std",
  "css-inline",

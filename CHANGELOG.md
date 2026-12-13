@@ -6,6 +6,13 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Fixed
+
+- Enforce portable local stylesheet paths by rejecting Windows device names in every component, including names with extensions or superscript digits, on all platforms.
+- Classify Windows drive-qualified stylesheet paths as `DisallowedStylesheetPath` and keep `RemoteStylesheetDisabled` for remote and scheme-qualified URLs.
+
 ## [0.1.0] - 2026-12-12
 
 Requires `laravel-rust` 0.3 and Rust 1.99.

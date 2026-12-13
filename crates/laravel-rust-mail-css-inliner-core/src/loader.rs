@@ -112,8 +112,8 @@ pub(crate) fn read_configured_css_file(
 /// Security invariants:
 /// - Rejects remote or scheme-qualified URLs (`http://`, `https://`, `//`, `file:`, `data:`, etc.)
 ///   with [`Error::RemoteStylesheetDisabled`].
-/// - Rejects empty paths, NUL bytes, control characters, backslashes, absolute paths, and `..`
-///   segments before touching the filesystem.
+/// - Rejects empty paths, NUL bytes, control characters, backslashes, absolute and drive-qualified
+///   paths, `..` segments, and Windows device names before touching the filesystem.
 /// - Opens the relative path through each held [`cap_std::fs::Dir`] with `O_NONBLOCK` on Unix so
 ///   containment is enforced during the open itself and special files such as FIFOs never block.
 /// - Checks `metadata().is_file()` on the opened file handle and reads at most the remaining CSS
@@ -187,7 +187,8 @@ pub(crate) fn resolve_allowed_link(
 }
 
 /// Returns `true` if `href` is protocol-relative (`//...`) or starts with an RFC 3986 URI scheme
-/// (`http:`, `https:`, `file:`, `data:`, `ftp:`, etc.).
+/// (`http:`, `https:`, `file:`, `data:`, `ftp:`, etc.). A single ASCII letter followed by
+/// a colon is treated as a Windows drive prefix on every platform.
 pub(crate) fn is_remote_or_scheme_href(href: &str) -> bool {
     if href.starts_with("//") {
         return true;
@@ -196,7 +197,7 @@ pub(crate) fn is_remote_or_scheme_href(href: &str) -> bool {
     let Some(colon) = bytes.iter().position(|&b| b == b':') else {
         return false;
     };
-    if colon == 0 {
+    if colon < 2 {
         return false;
     }
     let scheme = &bytes[..colon];
@@ -207,7 +208,7 @@ pub(crate) fn is_remote_or_scheme_href(href: &str) -> bool {
 }
 
 /// Parses a strictly relative path without `..`, root, prefix, NUL, control characters,
-/// backslashes, or Windows alternate data stream colons.
+/// backslashes, Windows alternate data stream colons, or reserved device names.
 fn parse_safe_relative_path(href: &str) -> Option<PathBuf> {
     if href.contains('\0')
         || href.contains('\\')
@@ -222,7 +223,12 @@ fn parse_safe_relative_path(href: &str) -> Option<PathBuf> {
     for comp in Path::new(href).components() {
         match comp {
             Component::CurDir => {}
-            Component::Normal(part) => clean.push(part),
+            Component::Normal(part) => {
+                if is_windows_device_name(part.to_str()?) {
+                    return None;
+                }
+                clean.push(part);
+            }
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
         }
     }
@@ -231,6 +237,17 @@ fn parse_safe_relative_path(href: &str) -> Option<PathBuf> {
         return None;
     }
     Some(clean)
+}
+
+fn is_windows_device_name(component: &str) -> bool {
+    // Device names are reserved even with extensions or spaces before the extension.
+    let stem = component.split('.').next().unwrap_or(component);
+    let stem = stem.trim_end_matches(' ').to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || matches!(
+            stem.strip_prefix("COM").or_else(|| stem.strip_prefix("LPT")),
+            Some("1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
+        )
 }
 
 /// Reads UTF-8 text from an opened regular file without exceeding `max_total_bytes`.
@@ -282,10 +299,14 @@ mod tests {
         assert!(is_remote_or_scheme_href("file:///etc/passwd"));
         assert!(is_remote_or_scheme_href("data:text/css,body{}"));
         assert!(is_remote_or_scheme_href("HTTP://EXAMPLE.TEST/a.css"));
+        assert!(is_remote_or_scheme_href("javascript:void(0)"));
 
         assert!(!is_remote_or_scheme_href("css/base.css"));
         assert!(!is_remote_or_scheme_href("./css/base.css"));
         assert!(!is_remote_or_scheme_href("/etc/passwd"));
+        assert!(!is_remote_or_scheme_href(r"C:\styles\base.css"));
+        assert!(!is_remote_or_scheme_href("c:/styles/base.css"));
+        assert!(!is_remote_or_scheme_href("Z:relative.css"));
     }
 
     #[test]
@@ -307,5 +328,40 @@ mod tests {
             parse_safe_relative_path("css/base.css"),
             Some(PathBuf::from("css/base.css"))
         );
+    }
+
+    #[test]
+    fn rejects_windows_device_names_in_any_path_component() {
+        for href in [
+            "CON",
+            "con.css",
+            "PrN.",
+            "./AUX/site.css",
+            "css/NUL.min.css",
+            "sub/Nul.../site.css",
+            "sub/com1 .css",
+            "sub/cOm².min.css",
+            "LPT³/site.css",
+            "css/lpt1 ",
+        ] {
+            assert!(parse_safe_relative_path(href).is_none(), "{href}");
+        }
+
+        for device in ["COM", "LPT"] {
+            for digit in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '¹', '²', '³'] {
+                let href = format!("css/{device}{digit}.css");
+                assert!(parse_safe_relative_path(&href).is_none(), "{href}");
+            }
+        }
+
+        for href in [
+            "css/control.css",
+            "com0.css",
+            "lpt10.css",
+            "com⁴.css",
+            "con_theme/site.css",
+        ] {
+            assert_eq!(parse_safe_relative_path(href), Some(PathBuf::from(href)));
+        }
     }
 }

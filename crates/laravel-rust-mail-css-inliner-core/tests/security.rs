@@ -77,6 +77,53 @@ fn rejects_absolute_path_even_when_inside_allowed_dir() {
     assert!(matches!(err, Error::DisallowedStylesheetPath { .. }));
 }
 
+#[test]
+fn rejects_windows_drive_paths_as_disallowed_paths() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let inliner = CssInliner::builder()
+        .allowed_link_dir(dir.path())
+        .build()
+        .expect("build");
+
+    for href in [r"C:\styles\ok.css", "c:/styles/ok.css", "Z:relative.css"] {
+        let html = format!(
+            r#"<html><head><link rel="stylesheet" href="{href}"></head><body><p>Hi</p></body></html>"#
+        );
+        let err = inliner
+            .inline(&html)
+            .expect_err("drive-qualified link must be rejected");
+        assert!(
+            matches!(err, Error::DisallowedStylesheetPath { .. }),
+            "href `{href}` expected DisallowedStylesheetPath, got {err:?}"
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn refuses_existing_stylesheets_with_windows_device_name_components() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    fs::create_dir(dir.path().join("AUX")).expect("create reserved-name directory");
+    let inliner = CssInliner::builder()
+        .allowed_link_dir(dir.path())
+        .build()
+        .expect("build");
+
+    for href in ["con.css", "com1 .css", "AUX/theme.css"] {
+        let path = dir.path().join(href);
+        fs::write(&path, "p { color: green; }").expect("write linked stylesheet");
+
+        let html = format!(r#"<link rel="stylesheet" href="{href}"><p>Hi</p>"#);
+        let err = inliner
+            .inline(&html)
+            .expect_err("reserved names must be rejected on Linux");
+        assert!(
+            matches!(err, Error::DisallowedStylesheetPath { .. }),
+            "href `{href}` expected DisallowedStylesheetPath, got {err:?}"
+        );
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn rejects_symlink_escaping_allowed_dir() {
@@ -115,6 +162,7 @@ fn rejects_remote_and_scheme_stylesheets_by_default() {
         "//example.test/style.css",
         "file:///etc/passwd",
         "data:text/css,body{color:red}",
+        "javascript:void(0)",
     ] {
         let html = format!(
             r#"<html><head><link rel="stylesheet" href="{href}"></head><body><p>Hi</p></body></html>"#
