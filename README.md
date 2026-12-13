@@ -13,7 +13,7 @@ fixtures that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner = "0.1"
+laravel-rust-mail-css-inliner = "0.2"
 ```
 
 ```rust

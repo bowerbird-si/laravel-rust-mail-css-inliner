@@ -13,14 +13,14 @@ Add the adapter crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner = "0.1"
+laravel-rust-mail-css-inliner = "0.2"
 ```
 
 If you do not need Laravel for Rust, depend on the framework-free core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner-core = "0.1"
+laravel-rust-mail-css-inliner-core = "0.2"
 ```
 
 ## Inline an HTML email without a framework
