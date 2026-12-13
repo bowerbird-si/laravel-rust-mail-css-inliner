@@ -6,12 +6,12 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-13
+## [0.2.0] - 2026-12-13
 
-### Fixed
+### Changed
 
-- Enforce portable local stylesheet paths by rejecting Windows device names in every component, including names with extensions or superscript digits, on all platforms.
-- Classify Windows drive-qualified stylesheet paths as `DisallowedStylesheetPath` and keep `RemoteStylesheetDisabled` for remote and scheme-qualified URLs.
+- **Breaking:** Reject Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, and superscript-digit `COM¹`/`²`/`³` and `LPT¹`/`²`/`³`, case-insensitively and including extension or trailing-dot/space variants) in every local stylesheet path component across all platforms. Files such as `con.css` in an allowed directory on Linux/macOS are now rejected with `Error::DisallowedStylesheetPath`.
+- **Breaking:** Classify single-letter Windows drive-qualified and drive-relative stylesheet paths (such as `C:\styles.css` or `C:foo.css`) as `Error::DisallowedStylesheetPath` instead of `Error::RemoteStylesheetDisabled`, while preserving `Error::RemoteStylesheetDisabled` for remote and multi-letter URI schemes (`http:`, `https:`, `file:`, `data:`, `javascript:`).
 
 ## [0.1.0] - 2026-12-12
 
