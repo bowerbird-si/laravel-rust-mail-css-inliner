@@ -13,6 +13,35 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 - **Breaking:** Reject Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, and superscript-digit `COM¹`/`²`/`³` and `LPT¹`/`²`/`³`, case-insensitively and including extension or trailing-dot/space variants) in every local stylesheet path component across all platforms. Files such as `con.css` in an allowed directory on Linux/macOS are now rejected with `Error::DisallowedStylesheetPath`.
 - **Breaking:** Classify single-letter Windows drive-qualified and drive-relative stylesheet paths (such as `C:\styles.css` or `C:foo.css`) as `Error::DisallowedStylesheetPath` instead of `Error::RemoteStylesheetDisabled`, while preserving `Error::RemoteStylesheetDisabled` for remote and multi-letter URI schemes (`http:`, `https:`, `file:`, `data:`, `javascript:`).
 
+### Migration from 0.1.x
+
+- Rename any local stylesheet or parent directory whose stem is a Windows device name:
+
+  ```html
+  <!-- Before (0.1.x on Unix) -->
+  <link rel="stylesheet" href="con.css">
+
+  <!-- After (0.2.0) -->
+  <link rel="stylesheet" href="contact.css">
+  ```
+
+- If your application matches error variants for Windows drive-prefixed stylesheet links (`C:\...`, `C:foo.css`), match `Error::DisallowedStylesheetPath` instead of `Error::RemoteStylesheetDisabled`:
+
+  ```rust
+  // Before (0.1.x)
+  match inliner.inline_html(html) {
+      Err(Error::RemoteStylesheetDisabled { .. }) => { /* matched C:foo.css */ }
+      _ => {}
+  }
+
+  // After (0.2.0)
+  match inliner.inline_html(html) {
+      Err(Error::DisallowedStylesheetPath { .. }) => { /* matches C:foo.css and C:\styles.css */ }
+      Err(Error::RemoteStylesheetDisabled { .. }) => { /* matches http:, https:, file:, data:, etc. */ }
+      _ => {}
+  }
+  ```
+
 ## [0.1.0] - 2026-12-12
 
 Requires `laravel-rust` 0.3 and Rust 1.99.
