@@ -13,7 +13,7 @@ fixtures that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner = "0.2"
+laravel-rust-mail-css-inliner = "0.3"
 ```
 
 ```rust
@@ -74,7 +74,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 - **UTF-8 mail bodies (`mail.charset_preserved`):** Laravel for Rust represents email HTML and plain-text bodies as UTF-8 strings rather than arbitrary MIME charsets.
 - **Explicit provider registration (`laravel.provider_autodiscovery`):** PHP auto-discovers the service provider via Composer; Laravel for Rust registers `MailCssInlinerServiceProvider::new()` explicitly on `Application::configure()`.
 - **Typed configuration (`laravel.config_publish`):** Laravel for Rust configures packages through typed `Section` structs, environment variables, and `ApplicationBuilder::with_config` instead of published PHP config files.
-- **Explicit mail wrapper (`laravel.event.message_sending`):** Laravel for Rust 0.3 does not expose a pre-send mail event or mutable `Email` hook, so the adapter offers explicit `MailableExt::inlined()`, `Inlined<M>`, and `MailCssInliner` helpers instead of an automatic event listener.
+- **Explicit mail wrapper (`laravel.event.message_sending`):** Laravel for Rust 0.4 does not expose a pre-send mail event or mutable `Email` hook, so the adapter offers explicit `MailableExt::inlined()`, `Inlined<M>`, and `MailCssInliner` helpers instead of an automatic event listener.
 - **No Symfony Mailer events (`laravel.event.symfony_message`):** Laravel for Rust uses its own `laravel::mail` subsystem rather than Symfony Mailer.
 
 ## Installation and configuration
@@ -97,7 +97,7 @@ and [Security](docs/security.md).
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-mail-css-inliner` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-mail-css-inliner` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-mail-css-inliner-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
