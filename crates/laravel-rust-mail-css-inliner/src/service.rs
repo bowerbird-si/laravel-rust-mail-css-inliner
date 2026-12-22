@@ -204,7 +204,7 @@ impl MailCssInliner {
     /// inliner (preserving any transport options added with [`Message::with`]).
     ///
     /// For messages with an HTML body, transport-specific options added with [`Message::with`]
-    /// (such as Resend topics) cannot be read back from [`Email`] in `laravel-rust` 0.3; either
+    /// (such as Resend topics) cannot be read back from [`Email`] in `laravel-rust` 0.5; either
     /// apply `.with(...)` on the returned `Message` or inline HTML directly with
     /// [`inline_html`](Self::inline_html) / [`inline_view`](Self::inline_view) before building the
     /// `Message`.

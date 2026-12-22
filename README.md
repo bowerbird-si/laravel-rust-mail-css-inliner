@@ -1,7 +1,7 @@
 # laravel-rust-mail-css-inliner
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-mail-css-inliner/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-mail-css-inliner?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-mail-css-inliner) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-mail-css-inliner?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-mail-css-inliner) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2041%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-mail-css-inliner/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-mail-css-inliner/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-mail-css-inliner?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-mail-css-inliner) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-mail-css-inliner?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-mail-css-inliner) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2041%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`fedeisas/laravel-mail-css-inliner`](https://github.com/fedeisas/laravel-mail-css-inliner): inline CSS from style blocks and stylesheets into HTML emails for Laravel for Rust.
@@ -13,7 +13,7 @@ fixtures that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner = "0.3"
+laravel-rust-mail-css-inliner = "0.4"
 ```
 
 ```rust
@@ -74,7 +74,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 - **UTF-8 mail bodies (`mail.charset_preserved`):** Laravel for Rust represents email HTML and plain-text bodies as UTF-8 strings rather than arbitrary MIME charsets.
 - **Explicit provider registration (`laravel.provider_autodiscovery`):** PHP auto-discovers the service provider via Composer; Laravel for Rust registers `MailCssInlinerServiceProvider::new()` explicitly on `Application::configure()`.
 - **Typed configuration (`laravel.config_publish`):** Laravel for Rust configures packages through typed `Section` structs, environment variables, and `ApplicationBuilder::with_config` instead of published PHP config files.
-- **Explicit mail wrapper (`laravel.event.message_sending`):** Laravel for Rust 0.4 does not expose a pre-send mail event or mutable `Email` hook, so the adapter offers explicit `MailableExt::inlined()`, `Inlined<M>`, and `MailCssInliner` helpers instead of an automatic event listener.
+- **Explicit mail wrapper (`laravel.event.message_sending`):** Laravel for Rust 0.5 does not expose a pre-send mail event or mutable `Email` hook, so the adapter offers explicit `MailableExt::inlined()`, `Inlined<M>`, and `MailCssInliner` helpers instead of an automatic event listener.
 - **No Symfony Mailer events (`laravel.event.symfony_message`):** Laravel for Rust uses its own `laravel::mail` subsystem rather than Symfony Mailer.
 
 ## Installation and configuration
@@ -97,7 +97,7 @@ and [Security](docs/security.md).
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-mail-css-inliner` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-mail-css-inliner` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 | `laravel-rust-mail-css-inliner-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

@@ -2,7 +2,7 @@
 
 Rust port of [`fedeisas/laravel-mail-css-inliner`](https://github.com/fedeisas/laravel-mail-css-inliner): inline CSS from style blocks and stylesheets into HTML emails for Laravel for Rust.
 
-The package parses `<style>` blocks, configured CSS files, and opt-in allowlisted `<link rel="stylesheet">` tags, then writes matching declarations into HTML `style` attributes while keeping `@media` rules intact. Use the adapter with Laravel for Rust 0.4, or use `laravel-rust-mail-css-inliner-core` directly without a framework.
+The package parses `<style>` blocks, configured CSS files, and opt-in allowlisted `<link rel="stylesheet">` tags, then writes matching declarations into HTML `style` attributes while keeping `@media` rules intact. Use the adapter with Laravel for Rust 0.5, or use `laravel-rust-mail-css-inliner-core` directly without a framework.
 
 | If you want to... | Read |
 | --- | --- |

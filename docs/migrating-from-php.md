@@ -11,7 +11,7 @@ Map every class, configuration key, and behaviour of `fedeisas/laravel-mail-css-
 | `php artisan vendor:publish` | `ApplicationBuilder::with_config` | Typed `Section` config replaces published PHP files |
 | `new CssInlinerPlugin($files)` | `CssInliner::from_css_files(files)` / `CssInliner::builder()` | Framework-free core crate or adapter re-export |
 | `new CssInlinerPlugin($files, $converter)` | `CssInliner::builder().options(...).stylesheet_loader(...)` | Custom options and optional `StylesheetLoader` |
-| `Event::listen(MessageSending::class, ...)` | `mailable.inlined()` / `MailCssInliner::inline_message(...)` | Explicit wrapper while `laravel-rust` 0.3 has no pre-send mail event |
+| `Event::listen(MessageSending::class, ...)` | `mailable.inlined()` / `MailCssInliner::inline_message(...)` | Explicit wrapper while `laravel-rust` 0.5 has no pre-send mail event |
 | `CssInlinerPlugin::handleSymfonyEvent(MessageEvent)` | Not applicable | `laravel-rust` uses `laravel::mail`, not Symfony Mailer |
 | `<style>` blocks in HTML | Inlined and kept by default (`keep_style_tags = true`) | `@media` rules remain in `<style>` and are not inlined |
 | `<link rel="stylesheet" href="...">` | Opt-in via `allowed_link_dirs` or `StylesheetLoader` | Exact lowercase `rel="stylesheet"` match; stripped after inlining |
@@ -115,13 +115,13 @@ Every `diverged` row in [`parity.toml`](../parity.toml) is listed here with what
     Configuration uses `MailCssInlinerConfig`, environment variables, and `with_config` instead of `vendor:publish`.
 
 12. **Explicit mail wrapper (`laravel.event.message_sending`):**
-    `laravel-rust` 0.3 has no `MessageSending` event or mutable `Email` hook, so wrap mailables with `.inlined()` or call `MailCssInliner::inline_message` / `inline_view` / `inline_html`.
+    `laravel-rust` 0.5 has no `MessageSending` event or mutable `Email` hook, so wrap mailables with `.inlined()` or call `MailCssInliner::inline_message` / `inline_view` / `inline_html`.
 
 13. **No Symfony Mailer events (`laravel.event.symfony_message`):**
     Laravel for Rust uses `laravel::mail` rather than Symfony Mailer.
 
 ## Migration traps
 
-- **Transport options (`Message::with`) on HTML messages:** Plain-text-only and empty-body messages pass through `MailCssInliner::inline_message` and `Inlined<M>` unchanged, preserving any transport options attached via `Message::with(...)`. For HTML messages, `inline_message` rebuilds a `Message` from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.3; attach `.with(...)` after calling `inline_message`, or inline HTML directly via `inline_html` / `inline_view` before building the `Message`.
+- **Transport options (`Message::with`) on HTML messages:** Plain-text-only and empty-body messages pass through `MailCssInliner::inline_message` and `Inlined<M>` unchanged, preserving any transport options attached via `Message::with(...)`. For HTML messages, `inline_message` rebuilds a `Message` from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.5; attach `.with(...)` after calling `inline_message`, or inline HTML directly via `inline_html` / `inline_view` before building the `Message`.
 - **Fake assertions:** When sending `OrderShipped.inlined()`, query `mail_fake.sent::<Inlined<OrderShipped>>()` rather than `mail_fake.sent::<OrderShipped>()`, and read your struct through `sent.mailable().inner()`.
 - **CSS precedence:** As in PHP, `<style>` blocks apply first, then configured `css_files` in order, then `<link rel="stylesheet">` files in document order, then existing inline `style` attributes.

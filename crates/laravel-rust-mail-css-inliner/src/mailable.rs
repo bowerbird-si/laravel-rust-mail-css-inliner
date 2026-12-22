@@ -11,7 +11,7 @@ use crate::service::MailCssInliner;
 /// `mail::fake()`, and HTTP mail previews (`IntoResponse`). Plain-text bodies, attachments, inline
 /// images, recipients, subject, headers, and tags are preserved unmodified.
 ///
-/// Because `laravel-rust` 0.3 does not expose a pre-send mail event equivalent to PHP's
+/// Because `laravel-rust` 0.5 does not expose a pre-send mail event equivalent to PHP's
 /// `Illuminate\Mail\Events\MessageSending`, wrapping a mailable with [`MailableExt::inlined`] is
 /// the primary way to inline CSS on outgoing mail.
 ///
@@ -20,7 +20,7 @@ use crate::service::MailCssInliner;
 /// Plain-text-only and empty-body messages are returned unchanged, preserving any transport
 /// options attached via [`Message::with`]. For HTML messages, `Inlined<M>` rebuilds the [`Message`]
 /// from a rendered [`laravel::mail::Email`], which does not expose arbitrary transport options in
-/// `laravel-rust` 0.3; when an HTML email also uses `.with(...)` (such as a Resend topic), inline
+/// `laravel-rust` 0.5; when an HTML email also uses `.with(...)` (such as a Resend topic), inline
 /// the HTML via [`MailCssInliner::inline_html`] or [`MailCssInliner::inline_view`] before calling
 /// `.with(...)`.
 ///

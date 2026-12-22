@@ -19,7 +19,7 @@
 //!
 //! # Framework integration note
 //!
-//! `laravel-rust` 0.3 does not expose a pre-send mail event equivalent to PHP's
+//! `laravel-rust` 0.5 does not expose a pre-send mail event equivalent to PHP's
 //! `Illuminate\Mail\Events\MessageSending`, so this adapter integrates via [`MailableExt::inlined`],
 //! [`Inlined`], and [`MailCssInliner::inline_message`] / [`MailCssInliner::inline_view`] /
 //! [`MailCssInliner::inline_html`].

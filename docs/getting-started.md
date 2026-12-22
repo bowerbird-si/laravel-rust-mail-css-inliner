@@ -5,7 +5,7 @@ Add `laravel-rust-mail-css-inliner` to a Laravel for Rust application, register 
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024).
-- A Laravel for Rust application on `laravel-rust` 0.4 (for the adapter crate).
+- A Laravel for Rust application on `laravel-rust` 0.5 (for the adapter crate).
 
 ## Install
 
@@ -13,14 +13,14 @@ Add the adapter crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner = "0.3"
+laravel-rust-mail-css-inliner = "0.4"
 ```
 
 If you do not need Laravel for Rust, depend on the framework-free core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-mail-css-inliner-core = "0.3"
+laravel-rust-mail-css-inliner-core = "0.4"
 ```
 
 ## Inline an HTML email without a framework
@@ -80,7 +80,7 @@ With no CSS files configured, the provider boots with empty `css_files` and stil
 
 ## Send an inlined email
 
-Laravel for Rust 0.4 does not expose a pre-send mail event, so wrap any `Mailable` or `Message` with `MailableExt::inlined()` before sending, queueing, or rendering:
+Laravel for Rust 0.5 does not expose a pre-send mail event, so wrap any `Mailable` or `Message` with `MailableExt::inlined()` before sending, queueing, or rendering:
 
 ```rust
 use laravel::mail::{self, Message};
@@ -101,7 +101,7 @@ async fn send_welcome(recipient: &str) -> laravel::Result<()> {
 
 Plain-text bodies, attachments, inline embedded images, recipients, headers, and tags stay intact. Plain-text-only and empty-body messages pass through unchanged (preserving any transport options added with `Message::with(...)`) without invoking the CSS inliner.
 
-When an HTML message also attaches transport options via `Message::with(...)` (such as a Resend topic), inline the HTML directly with `MailCssInliner::inline_html` or `MailCssInliner::inline_view` before building the `Message`, because `Inlined<M>` rebuilds HTML messages from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.4:
+When an HTML message also attaches transport options via `Message::with(...)` (such as a Resend topic), inline the HTML directly with `MailCssInliner::inline_html` or `MailCssInliner::inline_view` before building the `Message`, because `Inlined<M>` rebuilds HTML messages from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.5:
 
 ```rust
 use laravel::mail::{self, Message, resend};

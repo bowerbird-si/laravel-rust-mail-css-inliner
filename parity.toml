@@ -429,7 +429,7 @@ id = "laravel.event.message_sending"
 upstream = "Event::listen(MessageSending::class, CssInlinerPlugin::class)"
 status = "diverged"
 core = true
-reason = "Laravel for Rust 0.3 does not expose a pre-send mail event or mutable Email hook; the adapter provides explicit MailableExt::inlined(), Inlined<M>, and MailCssInliner helpers instead."
+reason = "Laravel for Rust 0.5 does not expose a pre-send mail event or mutable Email hook; the adapter provides explicit MailableExt::inlined(), Inlined<M>, and MailCssInliner helpers instead."
 
 [[ability]]
 id = "laravel.event.symfony_message"

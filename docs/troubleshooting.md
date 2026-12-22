@@ -62,7 +62,7 @@ Diagnose common configuration, stylesheet link, size-limit, cascade, and Laravel
 
 **Symptom:** A Resend topic or template added with `Message::with(...)` is missing after `.inlined()`.
 
-**Cause:** `Inlined<M>` and `MailCssInliner::inline_message` rebuild a `Message` from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.3.
+**Cause:** `Inlined<M>` and `MailCssInliner::inline_message` rebuild a `Message` from `laravel::mail::Email`, which does not expose arbitrary transport options in `laravel-rust` 0.5.
 
 **Fix:** Inline the HTML body via `MailCssInliner::inline_html` or `inline_view` before building the `Message`, or attach `.with(...)` to the `Message` returned by `MailCssInliner::inline_message`.
 

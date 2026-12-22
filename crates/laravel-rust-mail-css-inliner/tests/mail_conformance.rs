@@ -1,5 +1,5 @@
 //! Mail integration conformance tests replaying `conformance/fixtures/mail-messages.json`
-//! through Laravel for Rust 0.3's `laravel::mail` subsystem.
+//! through Laravel for Rust 0.5's `laravel::mail` subsystem.
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 

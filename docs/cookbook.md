@@ -74,7 +74,7 @@ async fn send_invoice(brand_css: PathBuf, recipient: &str) -> laravel::Result<()
 **How it works and pitfalls:**
 - Configured CSS files are read once when the service provider registers `MailCssInliner`, not on every email.
 - `MailableExt::inlined()` works identically with `.send(...)`, `.queue(...)`, `.send_background(...)`, and `mail::render(...)`.
-- If you add transport-specific options with `Message::with(...)` (such as Resend topics), call `inliner.inline_message(message)?` first and attach `.with(...)` to the returned `Message`, because `laravel::mail::Email` does not expose arbitrary transport options for reconstruction in `laravel-rust` 0.3.
+- If you add transport-specific options with `Message::with(...)` (such as Resend topics), call `inliner.inline_message(message)?` first and attach `.with(...)` to the returned `Message`, because `laravel::mail::Email` does not expose arbitrary transport options for reconstruction in `laravel-rust` 0.5.
 
 ## Recipe 2: Resolve local `<link rel="stylesheet">` tags from an allowlisted directory
 
